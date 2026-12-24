@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { mkdtempSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
@@ -34,6 +34,7 @@ describe("MCP server", () => {
     const { tools } = await client.listTools();
     expect(tools.map((t) => t.name).sort()).toEqual([
       "add_task",
+      "check_evidence",
       "create_case",
       "get_case_context",
       "get_history",
@@ -47,6 +48,8 @@ describe("MCP server", () => {
     expect(hints.get_case_context).toMatchObject({ readOnlyHint: true, destructiveHint: false });
     expect(hints.create_case).toMatchObject({ readOnlyHint: false, destructiveHint: false });
     expect(tools.every((t) => t.annotations?.destructiveHint === false)).toBe(true);
+    // check_evidence reaches a system outside the hub.
+    expect(hints.check_evidence).toMatchObject({ readOnlyHint: false, openWorldHint: true });
   });
 
   it("runs a case through every tool", async () => {
@@ -136,5 +139,83 @@ describe("MCP server", () => {
     expect(cases).toMatchObject([{ case_id: c.case_id, version: 2 }]);
     await call(second, "set_task_status", { case_id: c.case_id, task_id: "T1", status: "done" });
     await second.close();
+  });
+
+  it("checks evidence through the configured read-only connection over stdio", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "klaridata-"));
+    const state = join(dir, "bank.json");
+    const setStatus = (status: string) =>
+      writeFileSync(state, JSON.stringify({ payments: { "PMT-0001": { payment_id: "PMT-0001", status, amount: 99 } } }));
+    setStatus("executed");
+    const checker = join(dir, "checker.json");
+    const writeChecker = (command: string) =>
+      writeFileSync(
+        checker,
+        JSON.stringify({
+          command,
+          args: [join(process.cwd(), "test/fixtures/bank-server.mjs")],
+          env: { BANK_STATE: state },
+          read_tools: ["get_payment"],
+        }),
+      );
+    const client = new Client({ name: "test", version: "1" });
+    await client.connect(
+      new StdioClientTransport({
+        command: process.execPath,
+        args: ["dist/cli.js", "serve", "--db", join(dir, "hub.sqlite"), "--checker", checker],
+      }),
+    );
+    const { case: c } = await call(client, "create_case", { title: "Pay", objective: "Pay a supplier" });
+    const case_id = c.case_id;
+    await call(client, "add_task", { case_id, title: "Pay invoice" });
+    await call(client, "link_evidence", {
+      case_id,
+      kind: "note",
+      uri: "bank:PMT-0001",
+      title: "Payment",
+      target_type: "task",
+      target_id: "T1",
+      invocation: { tool: "create_payment", object_ref: "PMT-0001" },
+    });
+    await call(client, "set_task_status", { case_id, task_id: "T1", status: "done" });
+    const check = { case_id, evidence_id: "E1", tool: "get_payment", arguments: { payment_id: "PMT-0001" }, expect: { "payment.status": "executed" } };
+
+    // Without a configuration the tool says what to create, and records nothing.
+    await expect(call(client, "check_evidence", check)).rejects.toThrow(/No read-only checker connection is configured: create .*checker.json/);
+
+    writeChecker(process.execPath);
+    expect(await call(client, "check_evidence", check)).toMatchObject({
+      version: 5,
+      evidence: { latest_check: { result: "confirmed", observed: { "payment.status": "executed" } } },
+      task: { status: "done" },
+    });
+    setStatus("returned");
+    expect(await call(client, "check_evidence", check)).toMatchObject({
+      evidence: { latest_check: { result: "contradicted", observed: { "payment.status": "returned" } } },
+      task: { status: "done", contradicted_evidence: ["E1"] },
+    });
+
+    // The server offers a write tool, but the hub calls only tools in read_tools.
+    await expect(
+      call(client, "check_evidence", { ...check, tool: "create_payment" }),
+    ).rejects.toThrow(/create_payment is not in read_tools/);
+    expect(JSON.parse(readFileSync(state, "utf8")).payments["PMT-0001"].status).toBe("returned");
+
+    // A read of another object than the evidence claims is refused before the hub connects.
+    await expect(
+      call(client, "check_evidence", { ...check, arguments: { payment_id: "PMT-0002" } }),
+    ).rejects.toThrow(/Evidence E1 claims object PMT-0001/);
+
+    // A read the server answers with an error, and a server that cannot start, are unreachable.
+    writeFileSync(state, JSON.stringify({ payments: {} }));
+    expect(await call(client, "check_evidence", check)).toMatchObject({
+      evidence: { latest_check: { result: "unreachable", unreachable_reason: "tool_error", observed: {} } },
+    });
+    writeChecker(join(dir, "missing-command"));
+    expect(await call(client, "check_evidence", check)).toMatchObject({
+      version: 8,
+      evidence: { latest_check: { result: "unreachable", unreachable_reason: "connection_failed" } },
+    });
+    await client.close();
   });
 });

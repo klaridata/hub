@@ -1,4 +1,4 @@
-import type { CaseEvent, EventData, TaskStatus } from "./events.js";
+import { evaluatePredicate, type CaseEvent, type EventData, type TaskStatus } from "./events.js";
 
 export interface Task {
   task_id: string;
@@ -7,6 +7,8 @@ export interface Task {
   status: TaskStatus;
   /** Note given with the latest status change, such as why the task is blocked. */
   status_note?: string;
+  /** Set while the task is done and any of its evidence was last observed contradicted. */
+  contradicted_evidence?: string[];
   created_at: string;
   updated_at: string;
 }
@@ -22,7 +24,16 @@ export interface Decision {
   recorded_at: string;
 }
 
-export type Evidence = EventData<"evidence.linked"> & { linked_at: string };
+/** A check the hub performed, as shown on its evidence. `checked_at` is when it was recorded. */
+export type EvidenceCheck = Omit<EventData<"evidence.checked">, "evidence_id"> & { checked_at: string };
+
+export type Evidence = EventData<"evidence.linked"> & {
+  linked_at: string;
+  /** The most recent check; earlier ones stay in the history. */
+  latest_check?: EvidenceCheck;
+  /** Result of the most recent check that reached the system. An unreachable read leaves it unchanged. */
+  observed_result?: "confirmed" | "contradicted";
+};
 
 export interface CaseState {
   case_id: string;
@@ -94,6 +105,7 @@ export function applyEvent(state: CaseState | undefined, event: CaseEvent): Case
         const { status_note: _previous, ...rest } = t;
         return { ...rest, status: to, ...(note !== undefined && { status_note: note }), updated_at: at };
       });
+      next.tasks = flagContradictions(next.tasks, state.evidence);
       return next;
     }
     case "decision.recorded": {
@@ -144,7 +156,64 @@ export function applyEvent(state: CaseState | undefined, event: CaseEvent): Case
       next.evidence = [...state.evidence, { ...e, linked_at: at }];
       return next;
     }
+    case "evidence.checked": {
+      const { evidence_id, ...check } = event.data;
+      const evidence = state.evidence.find((x) => x.evidence_id === evidence_id);
+      if (!evidence) throw new InvariantError(`Evidence ${evidence_id} does not exist`);
+      // A check of evidence that claims a call must read the object that call acted on.
+      const ref = evidence.invocation?.object_ref;
+      if (ref !== undefined && !Object.values(check.read.arguments).some((v) => v === ref)) {
+        throw new InvariantError(
+          `Evidence ${evidence_id} claims object ${ref}; the read must pass it as an argument value`,
+        );
+      }
+      const observedKeys = Object.keys(check.observed).sort();
+      if (check.result === "unreachable") {
+        if (observedKeys.length > 0 || check.unreachable_reason === undefined) {
+          throw new InvariantError("An unreachable check has a reason and no observation");
+        }
+      } else {
+        if (check.unreachable_reason !== undefined) {
+          throw new InvariantError(`A ${check.result} check has no unreachable reason`);
+        }
+        if (observedKeys.join("\n") !== Object.keys(check.predicate).sort().join("\n")) {
+          throw new InvariantError("A check observes exactly the fields its predicate names");
+        }
+        if (evaluatePredicate(check.predicate, check.observed) !== check.result) {
+          throw new InvariantError(`The observation does not give the result ${check.result}`);
+        }
+      }
+      next.evidence = state.evidence.map((x) =>
+        x.evidence_id !== evidence_id
+          ? x
+          : {
+              ...x,
+              latest_check: { ...check, checked_at: at },
+              ...(check.result !== "unreachable" && { observed_result: check.result }),
+            },
+      );
+      next.tasks = flagContradictions(state.tasks, next.evidence);
+      return next;
+    }
   }
+}
+
+/**
+ * Flags each done task whose evidence was last observed contradicted, and unflags the rest.
+ * An unreachable read says nothing about the object, so it neither raises nor clears a flag.
+ */
+function flagContradictions(tasks: Task[], evidence: Evidence[]): Task[] {
+  return tasks.map((t) => {
+    const { contradicted_evidence: _previous, ...rest } = t;
+    const ids =
+      t.status === "done"
+        ? evidence
+            .filter((e) => e.target.type === "task" && e.target.id === t.task_id)
+            .filter((e) => e.observed_result === "contradicted")
+            .map((e) => e.evidence_id)
+        : [];
+    return ids.length > 0 ? { ...rest, contradicted_evidence: ids } : rest;
+  });
 }
 
 /** Rebuilds a case from its ordered events. Returns undefined for no events. */

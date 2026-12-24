@@ -11,7 +11,7 @@ Klaridata complements AI providers instead of competing with them: it works with
 - **Cases** represent long-lived business objectives.
 - **Tasks** belong to a case and move through `todo`, `in_progress`, `blocked`, `done`, and `cancelled`.
 - **Decisions** record what was decided and why. A decision is never edited; a new decision supersedes it.
-- **Evidence** links a case, task, or decision to supporting material such as a commit, document, or URL. The hub stores the reference, not the content, and marks it as *reported* because nothing has checked it.
+- **Evidence** links a case, task, or decision to supporting material such as a commit, document, or URL. The hub stores the reference, not the content, and marks it as *reported* because nothing has checked it. Evidence can name the call it claims (tool, object, and argument hash), and the hub can check it by reading the object back from its system of record; see [Check evidence](#check-evidence).
 - **Events** record every change with a per-case version. Current state, and the state at any earlier version or time, is rebuilt by replaying events.
 
 ## Install
@@ -84,9 +84,49 @@ claude mcp add klaridata -- node /path/to/hub/dist/cli.js serve
 | `add_task` | Add a task (starts as `todo`). Returns its ID, such as `T1`. |
 | `set_task_status` | Change a task's status with an optional note. |
 | `record_decision` | Record a decision with rationale, alternatives, and an optional decision it supersedes. |
-| `link_evidence` | Link a commit, file, document, URL, or note to the case, a task, or a decision. |
+| `link_evidence` | Link a commit, file, document, URL, or note to the case, a task, or a decision, optionally with the `invocation` it claims. |
+| `check_evidence` | Read an object back through the configured read-only connection and record the check on an evidence item. |
 
 Write tools accept `actor`, a free-text name stored as reported, and `expected_version`, which rejects the write if the case changed since you read it.
+
+## Check evidence
+
+`check_evidence` (and `node dist/cli.js check-evidence`) reads an object from its system of record inside the hub process and records what it saw as an `evidence.checked` event ([ADR 0006](docs/adr/0006-checked-evidence.md)). The hub connects as an MCP client over stdio to a read-only server you configure. Without that configuration the tool returns an error and records nothing.
+
+Configure the connection in `~/.klaridata/checker.json`, or point `--checker` or `KLARIDATA_HUB_CHECKER` at another file. This example starts a Toolport gateway restricted to read tools by its `checker` profile:
+
+```json
+{
+  "command": "/opt/toolport/toolport-gateway",
+  "args": [],
+  "env": {
+    "TOOLPORT_DATA_DIR": "/home/me/.toolport-checker",
+    "TOOLPORT_REGISTRY": "/home/me/.toolport-checker/registry.json",
+    "TOOLPORT_PROFILE": "checker"
+  },
+  "via": "toolport_call_tool",
+  "read_tools": ["bank__get_payment", "accounting__get_invoice"]
+}
+```
+
+- `command`, `args`, `env`: how to start the server. The server gets `env` plus a minimal environment such as `PATH` and `HOME`, not the rest of the hub's environment.
+- `read_tools`: the only tools the hub will call. Any other tool is refused before the hub connects.
+- `via` (optional): a gateway tool that calls the others, for gateways such as Toolport whose lazy discovery exposes tools as `<server>__<tool>` behind `toolport_call_tool`.
+
+The allowlist is a second line of defence. Make the server itself read-only: with Toolport, give the checker its own data directory and registry whose profile's `toolScope` lists only read tools, set `"codeMode": false`, and select it with `TOOLPORT_PROFILE`. Do not share Toolport's HTTP gateway with other clients for this, because its router intersects the tool scopes of all profiles.
+
+A check names the read and a predicate. The predicate maps dot-separated field paths in the read's result to the values they must have:
+
+```sh
+node dist/cli.js check-evidence <case_id> E1 --tool bank__get_payment \
+  --args '{"payment_id":"PMT-0001"}' --expect '{"payment.status":"executed"}'
+```
+
+When the evidence has an `invocation`, one of the read's argument values must equal its `object_ref`, so a check reads the object the claim is about. The hub refuses any other read before connecting and records nothing. Evidence without an `invocation` can be checked with any read.
+
+The result is `confirmed` when every field has exactly that value (`1` does not equal `"1"`), `contradicted` when any differs or is missing, and `unreachable` when the read returned nothing: the server could not start, timed out after 20 seconds, or returned an error. The check stores the read's arguments, the predicate, and only the fields the predicate names. Use object references as arguments and name only fields that are not sensitive.
+
+Each evidence item shows its `latest_check` and `observed_result`, the result of the latest check that reached the system. A `done` task gets `contradicted_evidence` while any of its evidence was last observed contradicted. The hub does not schedule checks; re-run `check-evidence` from cron or an agent schedule.
 
 ## Develop
 

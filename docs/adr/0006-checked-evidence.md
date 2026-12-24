@@ -1,6 +1,6 @@
 # 6. Check evidence against systems of record, at three levels
 
-Status: Accepted (2026-12-24)
+Status: Accepted (2026-12-24); amended the same day for the flag rule and binding, after the first slice was built
 
 ## Context
 
@@ -25,7 +25,9 @@ Evidence keeps its reported claim and can gain checks, each recorded as a new ev
 
 **Structured claims.** `evidence.linked` gains an optional `invocation` field: the tool name, the object reference it acted on (such as a payment ID), and optionally the argument hash the gateway records. The hub never stores raw arguments, because they may carry sensitive data. This changes the payload, so `evidence.linked` moves to `schema_version` 2 with an identity upcaster for version 1 events.
 
-**Check event.** `evidence.checked` records the evidence ID, the level, the method (`read_back`, `gateway_audit`, `rule` or `attestation`), the read that was made (tool and object-reference arguments), the predicate, the result (`confirmed`, `contradicted` or `unreachable`), and only the observed fields the predicate names, as small scalar values. The reducer shows the latest check per evidence item and flags a task that is `done` while any of its evidence has a latest check of `contradicted`.
+**Check event.** `evidence.checked` records the evidence ID, the level, the method (`read_back`, `gateway_audit`, `rule` or `attestation`), the read that was made (tool and object-reference arguments), the predicate, the result (`confirmed`, `contradicted` or `unreachable`), and only the observed fields the predicate names, as small scalar values. The reducer shows the latest check per evidence item. It flags a task that is `done` while any of its evidence was contradicted by the latest check that reached the system: an `unreachable` check says nothing about the object, so it neither raises nor clears a flag, and an outage cannot hide a known contradiction.
+
+**Binding.** When evidence names an object in its `invocation`, a check is valid only if the read passes that object reference as one of its argument values. Otherwise the hub refuses the check before reading, so a read of a different object can never confirm the claim.
 
 **Who reads.** A `check_evidence` tool and CLI command run the read inside the hub process. The hub connects as an MCP client over stdio to a read-only gateway profile configured on the machine, so it holds no system credentials and no gateway bearer token. With Toolport this must be its own gateway instance or a stdio client, because its shared HTTP router intersects tool scopes across profiles. `invocation_observed` checks read the gateway's audit file and match on tool, object and argument hash, and report ambiguity instead of guessing.
 

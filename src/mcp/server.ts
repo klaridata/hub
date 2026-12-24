@@ -32,7 +32,7 @@ export function createMcpServer(hub: Hub, version: string): McpServer {
         "Klaridata keeps persistent operational context as cases: long-lived objectives with tasks, " +
         "decisions, and evidence links. Every change is an append-only, versioned event. Call list_cases, " +
         "then get_case_context before acting on a case. Information here is reported by clients and not " +
-        "independently verified unless marked otherwise.",
+        "independently verified, except evidence checks the hub performed itself with check_evidence.",
     },
   );
 
@@ -48,15 +48,16 @@ export function createMcpServer(hub: Hub, version: string): McpServer {
     inputSchema: S,
     handler: (args: z.infer<z.ZodObject<S>>) => unknown,
     readOnly = false,
+    openWorld = false,
   ) =>
     server.registerTool(
       name,
       {
         description,
         inputSchema,
-        annotations: { readOnlyHint: readOnly, destructiveHint: false, idempotentHint: readOnly, openWorldHint: false },
+        annotations: { readOnlyHint: readOnly, destructiveHint: false, idempotentHint: readOnly, openWorldHint: openWorld },
       },
-      (async (args: z.infer<z.ZodObject<S>>) => run(() => handler(args))) as never,
+      ((args: z.infer<z.ZodObject<S>>) => run(() => handler(args))) as never,
     );
 
   tool(
@@ -175,6 +176,17 @@ export function createMcpServer(hub: Hub, version: string): McpServer {
       summary: z.string().optional().describe("What the evidence shows. Avoid copying sensitive content."),
       target_type: z.enum(["case", "task", "decision"]),
       target_id: z.string().optional().describe("Task or decision ID. Omit when target_type is case."),
+      invocation: z
+        .object({
+          tool: z.string().describe("The tool that was called, such as bank__create_payment."),
+          object_ref: z.string().describe("The object it acted on, such as a payment ID."),
+          args_hash: z
+            .string()
+            .optional()
+            .describe("SHA-256 hex of the arguments, as the gateway's audit log records it. Never the arguments."),
+        })
+        .optional()
+        .describe("The call this evidence claims. Stored as reported."),
       ...write,
     },
     ({ case_id, actor, expected_version, ...input }) => {
@@ -183,13 +195,48 @@ export function createMcpServer(hub: Hub, version: string): McpServer {
     },
   );
 
+  tool(
+    "check_evidence",
+    "Read an object back from its system of record through the read-only connection configured on this " +
+      "machine, and record the check on an evidence item. The result is confirmed when every field in expect " +
+      "has exactly that value, contradicted when any differs or is missing, and unreachable when the read " +
+      "returned nothing. When the evidence has an invocation, one argument value must equal its object_ref. " +
+      "Only the fields named in expect are stored. Returns the evidence with its latest check, and its task.",
+    {
+      case_id: caseId,
+      evidence_id: z.string().describe("Evidence ID, such as E1."),
+      tool: z.string().describe("A read tool listed in the checker configuration, such as bank__get_payment."),
+      arguments: z
+        .record(z.string(), z.union([z.string(), z.number(), z.boolean()]))
+        .default({})
+        .describe(
+          "Object-reference arguments for the read, such as {\"payment_id\": \"PMT-0001\"}. Must include the evidence's " +
+            "invocation.object_ref as a value when it has one. Stored with the check.",
+        ),
+      expect: z
+        .record(z.string(), z.union([z.string(), z.number(), z.boolean()]))
+        .describe("Field paths into the read's result and the values they must have, such as {\"payment.status\": \"executed\"}."),
+      ...write,
+    },
+    async ({ case_id, evidence_id, tool: readTool, arguments: args, expect, actor, expected_version }) => {
+      const { case: s, evidence } = await hub.checkEvidence(
+        case_id,
+        { evidence_id, read: { tool: readTool, arguments: args }, predicate: expect },
+        { actor: who(actor), expected_version },
+      );
+      return { case_id, version: s.version, evidence, task: evidence.target.type === "task" ? findTask(s, evidence.target.id!) : undefined };
+    },
+    false,
+    true,
+  );
+
   return server;
 }
 
 /** Runs a handler and turns its result or client error into a tool result. */
-function run(fn: () => unknown): CallToolResult {
+async function run(fn: () => unknown): Promise<CallToolResult> {
   try {
-    const result = fn() as Record<string, unknown>;
+    const result = (await fn()) as Record<string, unknown>;
     return { content: [{ type: "text", text: JSON.stringify(result) }], structuredContent: result };
   } catch (err) {
     if (err instanceof HubError || err instanceof z.ZodError) {
