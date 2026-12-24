@@ -15,7 +15,7 @@
 - `src/mcp/checker.ts`: the MCP client that reads evidence back through the configured read-only server.
 - `src/cli.ts`: entry point (`serve`, `seed-roadmap`, `check-evidence`).
 - `src/seed/roadmap.ts`: the roadmap case Klaridata uses to manage itself.
-- `docs/`: architecture, security limitations, roadmap, and ADRs.
+- `docs/`: vision, architecture, security limitations, roadmap, and ADRs.
 
 ## Rules
 
@@ -36,6 +36,7 @@
 - At session start, call `list_cases`, then `get_case_context`. Before ending, leave every `in_progress` task with a note naming the next step, and link your thread as evidence.
 - Pass `actor` as `<agent>-<short thread id>`, such as `amp-T-01a2a927`.
 - Git holds code, docs, and ADRs. Link them from the Hub by commit URL; never copy them. Keep sensitive data out of the Hub.
+- Work items in other tools (GitHub, Linear, Notion) stay authoritative there. Link the item as evidence on a Hub task; the task says only whether the case still waits on it, and never copies the item's status.
 
 ## Feature bar
 

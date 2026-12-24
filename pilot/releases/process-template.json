@@ -1,0 +1,45 @@
+{
+  "process": "hub-release",
+  "version": 1,
+  "frozen_before_first_case": true,
+  "source": "Written 2026-12-24 before any check ran; not edited during the pilot. Read tools are those of github-mcp-server 2.4.2 in read-only mode.",
+  "pairings": [
+    {
+      "step": "release_decided",
+      "write": null,
+      "reads": [],
+      "note": "The maintainer's decision, recorded in the case. Nothing to read back."
+    },
+    {
+      "step": "commit_on_main",
+      "write": "git push",
+      "object_ref": "commit SHA",
+      "reads": [
+        { "tool": "get_commit", "predicate": "sha equals the claimed commit" }
+      ]
+    },
+    {
+      "step": "ci_passed",
+      "write": "git push",
+      "object_ref": "workflow run ID",
+      "reads": [
+        { "tool": "actions_get", "predicate": "head_sha is the claimed commit, head_branch is main, conclusion is success" }
+      ]
+    },
+    {
+      "step": "release_published",
+      "write": "gh release create",
+      "object_ref": "tag name",
+      "reads": [
+        { "tool": "get_release_by_tag", "predicate": "tag_name is the claimed tag and draft is false" },
+        { "tool": "get_commit", "predicate": "the tag resolves to the claimed commit" }
+      ]
+    }
+  ],
+  "outcome_criteria": [
+    { "id": "C1", "text": "The released commit is on main", "kind": "rule", "reads": ["actions_get"] },
+    { "id": "C2", "text": "CI passed for exactly the released commit", "kind": "rule", "reads": ["actions_get", "get_commit"] },
+    { "id": "C3", "text": "The release is public and points at that commit", "kind": "rule", "reads": ["get_release_by_tag", "get_commit"] },
+    { "id": "C4", "text": "A person can install and run the release from its instructions", "kind": "attestation", "attester": "maintainer" }
+  ]
+}
