@@ -29,7 +29,7 @@ Each event has an envelope and a typed payload:
 | `case_id` | The case the event belongs to. |
 | `version` | 1-based position in the case's log. Unique per case. |
 | `type` | `case.created`, `task.added`, `task.status_changed`, `decision.recorded`, `evidence.linked`, or `evidence.checked`. |
-| `schema_version` | Payload schema version of its type. `evidence.linked` is at 2; every other type is at 1. |
+| `schema_version` | Payload schema version of its type. `evidence.linked` and `evidence.checked` are at 2; every other type is at 1. |
 | `recorded_at` | Server time when stored. Never decreases within a case. |
 | `reported_actor` | Free-text name the client supplied. Not authenticated. |
 | `data` | Payload, validated by the type's Zod schema on write and on read. |
@@ -63,9 +63,9 @@ The hub records what clients tell it without checking it. Every event carries th
 
 ## The hub checks evidence by reading it back
 
-`check_evidence` is the one command that leaves the hub ([ADR 0006](adr/0006-checked-evidence.md)). `Hub.checkEvidence` calls the `EvidenceReader` port; `src/mcp/checker.ts` implements it by starting the configured read-only MCP server over stdio, calling one allowlisted tool, and closing the connection. The command keeps only the fields the predicate names, compares them, and appends an `evidence.checked` event. The read happens in the command, before the append; the reducer only folds the recorded observation and checks that its result follows from the predicate and, when the evidence names an `invocation`, that the read passed its `object_ref`. The command runs that rule before the read too, so a read of another object is refused without contacting the server.
+`check_evidence` is the one command that leaves the hub ([ADR 0006](adr/0006-checked-evidence.md)). `Hub.checkEvidence` calls the `EvidenceReader` port; `src/mcp/checker.ts` implements it by starting the configured read-only MCP server over stdio, calling one allowlisted tool, and closing the connection. The command keeps only the fields the predicate names, compares them, and appends an `evidence.checked` event. The read happens in the command, before the append; the reducer only folds the recorded observation and checks that its result follows from the predicate and, when the evidence names an `invocation`, that the arguments the configuration names as identifying the object give its `object_ref`. The command runs that rule before the read too, so a read of another object is refused without contacting the server.
 
-The reducer shows each evidence item's latest check and the result of the latest check that reached the system, and flags a `done` task whose evidence was last observed contradicted. An `unreachable` check is recorded but neither raises nor clears that flag.
+The reducer shows each evidence item's latest check and the result of the latest check that reached the system, and flags a `done` task whose evidence was last observed contradicted. An object the system says does not exist counts as contradicted. An `unreachable` check is recorded but neither raises nor clears that flag.
 
 ## Git stays authoritative for code and specifications
 

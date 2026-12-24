@@ -163,12 +163,19 @@ export function applyEvent(state: CaseState | undefined, event: CaseEvent): Case
       const evidence = state.evidence.find((x) => x.evidence_id === evidence_id);
       if (!evidence) throw new InvariantError(`Evidence ${evidence_id} does not exist`);
       // A check of evidence that claims a call must read the object that call acted on.
-      // References are strings, but a read may take the same ID as a number, such as an issue number.
+      const { arguments: args, object_args } = check.read;
+      const missing = object_args?.filter((name) => !Object.hasOwn(args, name)) ?? [];
+      if (missing.length > 0) {
+        throw new InvariantError(`${check.read.tool} identifies its object by ${missing.join(", ")}; the read must pass it`);
+      }
       const ref = evidence.invocation?.object_ref;
-      if (ref !== undefined && !Object.values(check.read.arguments).some((v) => String(v) === ref)) {
-        throw new InvariantError(
-          `Evidence ${evidence_id} claims object ${ref}; the read must pass it as an argument value`,
-        );
+      if (ref !== undefined) {
+        // Checks stored before version 2 name no object arguments; for them any one argument had to match.
+        const read = object_args ? [object_args.map((name) => String(args[name])).join("/")] : Object.values(args).map(String);
+        if (!read.includes(ref)) {
+          const how = object_args ? `reads ${read[0]} (${object_args.join("/")})` : "does not pass it";
+          throw new InvariantError(`Evidence ${evidence_id} claims object ${ref}; this check ${how}`);
+        }
       }
       const observedKeys = Object.keys(check.observed).sort();
       if (check.result === "unreachable") {
@@ -185,6 +192,9 @@ export function applyEvent(state: CaseState | undefined, event: CaseEvent): Case
         if (evaluatePredicate(check.predicate, check.observed) !== check.result) {
           throw new InvariantError(`The observation does not give the result ${check.result}`);
         }
+      }
+      if (check.object_missing && (observedKeys.length === 0 || Object.values(check.observed).some((v) => v !== null))) {
+        throw new InvariantError("A missing object has every named field observed as null");
       }
       next.evidence = state.evidence.map((x) =>
         x.evidence_id !== evidence_id

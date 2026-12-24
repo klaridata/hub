@@ -27,7 +27,11 @@ Evidence keeps its reported claim and can gain checks, each recorded as a new ev
 
 **Check event.** `evidence.checked` records the evidence ID, the level, the method (`read_back`, `gateway_audit`, `rule` or `attestation`), the read that was made (tool and object-reference arguments), the predicate, the result (`confirmed`, `contradicted` or `unreachable`), and only the observed fields the predicate names, as small scalar values. The reducer shows the latest check per evidence item. It flags a task that is `done` while any of its evidence was contradicted by the latest check that reached the system: an `unreachable` check says nothing about the object, so it neither raises nor clears a flag, and an outage cannot hide a known contradiction.
 
-**Binding.** When evidence names an object in its `invocation`, a check is valid only if the read passes that object reference as one of its argument values. Otherwise the hub refuses the check before reading, so a read of a different object can never confirm the claim.
+**Binding.** When evidence names an object in its `invocation`, a check is valid only if the read is of that object. The checker configuration names, for each read tool, the arguments that together identify the object; their values joined with `/` must equal the reference, such as `klaridata/hub/v0.1.0`. The check records those argument names. Otherwise the hub refuses the check before reading, so a read of a different object can never confirm the claim.
+
+**Missing objects.** The configuration can name, for each read tool, the error texts that mean the object does not exist. The hub records such a read as `contradicted` with `object_missing`, because a claim about an object that was never created is false, not unchecked. Every other error stays `unreachable`.
+
+*Amended 2026-12-24 after a rehearsal on GitHub releases:* binding first accepted any one matching argument, so a tag was not tied to its repository, and a release that was never published came back `unreachable` without a flag. `evidence.checked` moved to `schema_version` 2; version 1 checks replay under the first rule.
 
 **Who reads.** A `check_evidence` tool and CLI command run the read inside the hub process. The hub connects as an MCP client over stdio to a read-only gateway profile configured on the machine, so it holds no system credentials and no gateway bearer token. With Toolport this must be its own gateway instance or a stdio client, because its shared HTTP router intersects tool scopes across profiles. `invocation_observed` checks read the gateway's audit file and match on tool, object and argument hash, and report ambiguity instead of guessing.
 
@@ -39,6 +43,7 @@ Evidence keeps its reported claim and can gain checks, each recorded as a new ev
 
 - Readers can tell an agent's claim from what the hub saw, and a contradicted `done` task is visible without reading the history.
 - The checker's predicate is chosen by the caller and is recorded with the check; only the observation is the hub's own. Until M5, a check is only as trustworthy as the database file.
+- Some systems report an object the checker may not see as not found, so a checker with too little access can contradict a true claim. The configuration must give it access to what it checks.
 - The hub depends on a read-only MCP connection the user configures; without one, `check_evidence` returns an error and everything stays reported.
 - Recorded observations could still carry sensitive values if a predicate names them; the limit to named scalar fields reduces, but does not remove, that risk.
 - Not addressed: correcting a wrong check (a later check supersedes it), cross-case links, and per-object outcome criteria. They stay findings until a need recurs.

@@ -99,12 +99,17 @@ export const eventDataSchemas = {
     evidence_id: text(20),
     level: z.enum(["state_verified"]),
     method: z.enum(["read_back"]),
-    read: checkReadSchema,
+    read: checkReadSchema.extend({
+      /** The arguments that identify the object, from the checker configuration. Absent before version 2. */
+      object_args: z.array(text(100)).min(1).max(10).optional(),
+    }),
     predicate: predicateSchema,
     result: z.enum(CHECK_RESULTS),
     /** Only the fields the predicate names. Empty when unreachable. */
     observed: z.record(fieldPath, scalar.nullable()),
     unreachable_reason: z.enum(UNREACHABLE_REASONS).optional(),
+    /** The system answered that the object does not exist, so every named field was observed as null. */
+    object_missing: z.literal(true).optional(),
     /** When the hub received the read's result. */
     observed_at: z.iso.datetime(),
   }),
@@ -120,13 +125,15 @@ export const SCHEMA_VERSIONS: Record<EventType, number> = {
   "task.status_changed": 1,
   "decision.recorded": 1,
   "evidence.linked": 2,
-  "evidence.checked": 1,
+  "evidence.checked": 2,
 };
 
 /** Upcasters turn a stored payload at version N into version N + 1. */
 const upcasters: { [T in EventType]?: Record<number, (data: unknown) => unknown> } = {
   // Version 2 only added the optional `invocation`, so version 1 payloads are valid as they are.
   "evidence.linked": { 1: (data) => data },
+  // Version 2 added the optional `read.object_args` and `object_missing`.
+  "evidence.checked": { 1: (data) => data },
 };
 
 export type EventData<T extends EventType> = z.infer<(typeof eventDataSchemas)[T]>;

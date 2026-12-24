@@ -107,12 +107,17 @@ Configure the connection in `~/.klaridata/checker.json`, or point `--checker` or
     "TOOLPORT_PROFILE": "checker"
   },
   "via": "toolport_call_tool",
-  "read_tools": ["bank__get_payment", "accounting__get_invoice"]
+  "read_tools": {
+    "bank__get_payment": { "object_args": ["payment_id"], "not_found": ["Unknown payment"] },
+    "accounting__get_invoice": { "object_args": ["invoice_id"] }
+  }
 }
 ```
 
 - `command`, `args`, `env`: how to start the server. The server gets `env` plus a minimal environment such as `PATH` and `HOME`, not the rest of the hub's environment.
 - `read_tools`: the only tools the hub will call. Any other tool is refused before the hub connects.
+  - `object_args`: the arguments that together identify the object, in order. Name all of them: for a GitHub release, `["owner", "repo", "tag"]`, or a tag in another repository could confirm the claim.
+  - `not_found` (optional): texts in the tool's error that mean the object does not exist. Such a read is `contradicted`; any other error is `unreachable`. Some systems, GitHub included, also say "not found" when the checker may not see the object, so give the checker access to everything it checks.
 - `via` (optional): a gateway tool that calls the others, for gateways such as Toolport whose lazy discovery exposes tools as `<server>__<tool>` behind `toolport_call_tool`.
 
 The allowlist is a second line of defence. Make the server itself read-only: with Toolport, give the checker its own data directory and registry whose profile's `toolScope` lists only read tools, set `"codeMode": false`, and select it with `TOOLPORT_PROFILE`. Do not share Toolport's HTTP gateway with other clients for this, because its router intersects the tool scopes of all profiles.
@@ -124,9 +129,9 @@ node dist/cli.js check-evidence <case_id> E1 --tool bank__get_payment \
   --args '{"payment_id":"PMT-0001"}' --expect '{"payment.status":"executed"}'
 ```
 
-When the evidence has an `invocation`, one of the read's argument values must equal its `object_ref` (a numeric ID matches its text form), so a check reads the object the claim is about. The hub refuses any other read before connecting and records nothing. Evidence without an `invocation` can be checked with any read.
+When the evidence has an `invocation`, the read's `object_args` values joined with `/` must equal its `object_ref`, such as `klaridata/hub/v0.1.0`, so a check reads the object the claim is about. A numeric ID matches its text form. The hub refuses any other read before connecting and records nothing. Evidence without an `invocation` can be checked with any read.
 
-The result is `confirmed` when every field has exactly that value (`1` does not equal `"1"`), `contradicted` when any differs or is missing, and `unreachable` when the read returned nothing: the server could not start, timed out after 20 seconds, or returned an error. The check stores the read's arguments, the predicate, and only the fields the predicate names. Use object references as arguments and name only fields that are not sensitive.
+The result is `confirmed` when every field has exactly that value (`1` does not equal `"1"`), `contradicted` when any differs or is missing or the object does not exist (`object_missing`), and `unreachable` when the read gave no answer: the server could not start, timed out after 20 seconds, or returned another error. The check stores the read's arguments, the predicate, and only the fields the predicate names. Use object references as arguments and name only fields that are not sensitive.
 
 Each evidence item shows its `latest_check` and `observed_result`, the result of the latest check that reached the system. A `done` task gets `contradicted_evidence` while any of its evidence was last observed contradicted. The hub does not schedule checks; re-run `check-evidence` from cron or an agent schedule.
 

@@ -163,8 +163,9 @@ describe("commands", () => {
 
 describe("evidence checks", () => {
   /** A reader whose answer the test changes, as a system of record changes over time. */
-  function fakeReader() {
+  function fakeReader(objectArgs = ["payment_id"]) {
     const reader = {
+      objectArgs: () => objectArgs,
       next: { ok: true, value: {} } as ReadOutcome,
       calls: [] as unknown[],
       read: async (tool: string, args: unknown) => {
@@ -257,20 +258,85 @@ describe("evidence checks", () => {
     const other = { tool: "bank__get_payment", arguments: { payment_id: "PMT-2" } };
     await expect(
       hub.checkEvidence(case_id, { evidence_id: "E1", read: other, predicate: { "payment.status": "executed" } }),
-    ).rejects.toThrow(new HubError("Evidence E1 claims object PMT-1; the read must pass it as an argument value"));
+    ).rejects.toThrow(new HubError("Evidence E1 claims object PMT-1; this check reads PMT-2 (payment_id)"));
+    // Naming the claimed object in some other argument does not help, nor does leaving the object out.
+    for (const args of <Record<string, string>[]>[{ payment_id: "PMT-2", note: "PMT-1" }, { note: "PMT-1" }]) {
+      const sneaky = { tool: "bank__get_payment", arguments: args };
+      await expect(
+        hub.checkEvidence(case_id, { evidence_id: "E1", read: sneaky, predicate: { "payment.status": "executed" } }),
+      ).rejects.toThrow(HubError);
+    }
     expect(reader.calls).toEqual([]);
     expect(hub.getCase(case_id).version).toBe(before);
 
-    // The claimed object can be checked, under any argument name; evidence without a claim reads anything.
+    // The claimed object can be checked; evidence without a claim reads anything.
     reader.next = payment("returned");
-    const own = { tool: "bank__list_payments", arguments: { reference_contains: "PMT-1" } };
+    const own = { tool: "bank__get_payment", arguments: { payment_id: "PMT-1" } };
     await hub.checkEvidence(case_id, { evidence_id: "E1", read: own, predicate: { "payment.status": "executed" } });
     await hub.checkEvidence(case_id, { evidence_id: "E2", read: other, predicate: { "payment.status": "returned" } });
     expect(hub.getCase(case_id).tasks[0]?.contradicted_evidence).toEqual(["E1"]);
   });
 
-  it("matches a numeric ID in the read with the claimed reference", async () => {
+  it("binds every part of the object reference", async () => {
+    const reader = fakeReader(["owner", "repo", "tag"]);
+    const { hub, case_id } = newCase(new Hub(new SqliteEventStore(":memory:"), reader));
+    const invocation = { tool: "release_create", object_ref: "klaridata/hub/v0.1.0" };
+    hub.linkEvidence(case_id, { kind: "note", uri: "release", title: "Release", target_type: "case", invocation });
+    reader.next = { ok: true, value: { draft: false } };
+    const check = (owner: string) =>
+      hub.checkEvidence(case_id, {
+        evidence_id: "E1",
+        read: { tool: "get_release_by_tag", arguments: { owner, repo: "hub", tag: "v0.1.0" } },
+        predicate: { draft: false },
+      });
+    await expect(check("someone-else")).rejects.toThrow(/reads someone-else\/hub\/v0.1.0 \(owner\/repo\/tag\)/);
+    expect((await check("klaridata")).evidence.latest_check).toMatchObject({
+      result: "confirmed",
+      read: { object_args: ["owner", "repo", "tag"] },
+    });
+  });
+
+  it("contradicts a claim about an object the system says does not exist", async () => {
     const reader = fakeReader();
+    const { hub, case_id } = newCase(new Hub(new SqliteEventStore(":memory:"), reader));
+    hub.addTask(case_id, { title: "Pay invoice" });
+    hub.setTaskStatus(case_id, { task_id: "T1", status: "done" });
+    const invocation = { tool: "bank__create_payment", object_ref: "PMT-0001" };
+    hub.linkEvidence(case_id, { kind: "note", uri: "bank:PMT-0001", title: "Payment", target_type: "task", target_id: "T1", invocation });
+    reader.next = { ok: false, reason: "not_found" };
+    const { evidence } = await hub.checkEvidence(case_id, { evidence_id: "E1", read, predicate: { "payment.status": "executed" } });
+    expect(evidence.latest_check).toMatchObject({ result: "contradicted", object_missing: true, observed: { "payment.status": null } });
+    expect(evidence.latest_check?.unreachable_reason).toBeUndefined();
+    expect(hub.getCase(case_id).tasks[0]?.contradicted_evidence).toEqual(["E1"]);
+    expect(replay(hub.getHistory(case_id))).toEqual(hub.getCase(case_id));
+  });
+
+  it("replays a check stored at schema version 1 under its original rule", () => {
+    const path = tempDb();
+    const { hub, case_id } = newCase(new Hub(new SqliteEventStore(path)));
+    const invocation = { tool: "bank__create_payment", object_ref: "PMT-1" };
+    hub.linkEvidence(case_id, { kind: "note", uri: "bank:PMT-1", title: "Payment", target_type: "case", invocation });
+    const data = {
+      evidence_id: "E1",
+      level: "state_verified",
+      method: "read_back",
+      read: { tool: "bank__list_payments", arguments: { reference_contains: "PMT-1" } },
+      predicate: { status: "executed" },
+      result: "confirmed",
+      observed: { status: "executed" },
+      observed_at: "2026-12-24T21:00:00.000Z",
+    };
+    const db = new DatabaseSync(path);
+    db.prepare(
+      `INSERT INTO events (event_id, case_id, version, type, schema_version, recorded_at, reported_actor, data)
+       VALUES ('old-check', ?, 3, 'evidence.checked', 1, '2099-01-01T00:00:00.000Z', NULL, ?)`,
+    ).run(case_id, JSON.stringify(data));
+    db.close();
+    expect(hub.getCase(case_id).evidence[0]?.observed_result).toBe("confirmed");
+  });
+
+  it("matches a numeric ID in the read with the claimed reference", async () => {
+    const reader = fakeReader(["issue_number"]);
     const { hub, case_id } = newCase(new Hub(new SqliteEventStore(":memory:"), reader));
     const invocation = { tool: "issue_write", object_ref: "12" };
     hub.linkEvidence(case_id, { kind: "note", uri: "issue:12", title: "Issue", target_type: "case", invocation });
