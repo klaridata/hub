@@ -204,7 +204,9 @@ export function createMcpServer(hub: Hub, version: string): McpServer {
     "Read an object back from its system of record through the read-only connection configured on this " +
       "machine, and record the check on an evidence item. The result is confirmed when every field in expect " +
       "has exactly that value, contradicted when any differs or is missing or the object does not exist, and " +
-      "unreachable when the read gave no answer. When the evidence has an invocation, the read must be of its object_ref. " +
+      "unreachable when the read gave no answer. Contradicted means not true at the time of the check: a result that is " +
+      "still pending shows this way too, so read the observed value before treating it as a failure or repeating the action. " +
+      "When the evidence has an invocation, the read must be of its object_ref. " +
       "Only the fields named in expect are stored. Returns the evidence with its latest check, and its task.",
     {
       case_id: caseId,
