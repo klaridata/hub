@@ -29,6 +29,13 @@
 - Do not claim authentication, authenticated attribution, or tamper resistance; see `docs/security.md`.
 - Record significant architectural decisions as a new ADR in `docs/adr/` and in the roadmap case.
 
+## Operational state
+
+- Live state (tasks, blockers, decisions, evidence) lives in Klaridata Hub (MCP server `klaridata`), case "Klaridata Hub development roadmap". Dogfooding findings live in the case "Hub M1 dogfooding".
+- At session start, call `list_cases`, then `get_case_context`. Before ending, leave every `in_progress` task with a note naming the next step, and link your thread as evidence.
+- Pass `actor` as `<agent>-<short thread id>`, such as `amp-T-01a2a927`.
+- Git holds code, docs, and ADRs. Link them from the Hub by commit URL; never copy them. Keep sensitive data out of the Hub.
+
 ## Tests
 
 - Test behavior through `Hub` or the MCP client, not private helpers.
