@@ -7,7 +7,6 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { Hub } from "./domain/hub.js";
 import { createMcpServer } from "./mcp/server.js";
 import { seedRoadmap } from "./seed/roadmap.js";
-import { SqliteEventStore } from "./store/sqlite.js";
 
 const USAGE = `Usage: klaridata-hub [serve | seed-roadmap] [--db <path>]
 
@@ -25,6 +24,14 @@ if (values.help || !["serve", "seed-roadmap"].includes(command)) {
   console.error(USAGE);
   process.exit(values.help ? 0 : 2);
 }
+
+// node:sqlite prints an ExperimentalWarning on every start. Replace Node's warning
+// printer with one that skips only that warning, before the store loads node:sqlite.
+process.removeAllListeners("warning");
+process.on("warning", (w) => {
+  if (!(w.name === "ExperimentalWarning" && /SQLite/i.test(w.message))) console.error(`${w.name}: ${w.message}`);
+});
+const { SqliteEventStore } = await import("./store/sqlite.js");
 
 const dbPath = values.db ?? process.env.KLARIDATA_HUB_DB ?? join(homedir(), ".klaridata", "hub.sqlite");
 const store = new SqliteEventStore(dbPath);

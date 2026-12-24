@@ -53,7 +53,7 @@ export interface CaseSummary {
   version: number;
   updated_at: string;
   task_counts: Partial<Record<TaskStatus, number>>;
-  open_decisions: number;
+  active_decisions: number;
 }
 
 export interface AsOf {
@@ -85,7 +85,7 @@ export class Hub {
         version: s.version,
         updated_at: s.updated_at,
         task_counts,
-        open_decisions: s.decisions.filter((d) => d.status === "active").length,
+        active_decisions: s.decisions.filter((d) => d.status === "active").length,
       };
     });
   }
@@ -107,6 +107,9 @@ export class Hub {
       throw new NotFoundError(
         existsLater ? `Case ${caseId} did not exist at that point` : `Case ${caseId} not found`,
       );
+    }
+    if (asOf.version !== undefined && asOf.version > state.version) {
+      throw new HubError(`Case ${caseId} is at version ${state.version}; version ${asOf.version} does not exist yet`);
     }
     return state;
   }
@@ -225,7 +228,13 @@ export class Hub {
         return this.getCase(caseId);
       } catch (err) {
         const retry = err instanceof ConflictError && opts.expected_version === undefined;
-        if (!retry || attempt >= MAX_ATTEMPTS) throw err;
+        if (!retry) throw err;
+        if (attempt >= MAX_ATTEMPTS) {
+          throw new ConflictError(
+            `Case ${caseId} kept changing under concurrent writes; gave up after ${MAX_ATTEMPTS} attempts. ` +
+              `Nothing was written. Retry the call.`,
+          );
+        }
       }
     }
   }

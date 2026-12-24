@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -86,8 +87,14 @@ describe("MCP server", () => {
     expect(past.tasks).toMatchObject([{ status: "todo" }]);
     const { events } = await call(client, "get_history", { case_id });
     expect(events.map((e: { version: number }) => e.version)).toEqual([1, 2, 3, 4, 5]);
+    // Without an actor, writes are attributed to the client's own name ("test").
+    expect(events.slice(0, 3).map((e: { reported_actor: string }) => e.reported_actor)).toEqual([
+      "test",
+      "agent",
+      "test",
+    ]);
     const { cases } = await call(client, "list_cases");
-    expect(cases).toMatchObject([{ case_id, version: 5, task_counts: { done: 1 }, open_decisions: 1 }]);
+    expect(cases).toMatchObject([{ case_id, version: 5, task_counts: { done: 1 }, active_decisions: 1 }]);
   });
 
   it("returns client mistakes as tool errors", async () => {
@@ -100,6 +107,13 @@ describe("MCP server", () => {
     await expect(
       call(client, "set_task_status", { case_id: c.case_id, task_id: "T1", status: "finished" }),
     ).rejects.toThrow();
+  });
+
+  it("starts without printing Node's SQLite experimental warning", () => {
+    const db = join(mkdtempSync(join(tmpdir(), "klaridata-")), "hub.sqlite");
+    const { stderr } = spawnSync(process.execPath, ["dist/cli.js", "seed-roadmap", "--db", db], { encoding: "utf8" });
+    expect(stderr).toMatch(/Created roadmap case/);
+    expect(stderr).not.toMatch(/ExperimentalWarning/);
   });
 
   it("keeps state across independent stdio sessions", async () => {

@@ -57,6 +57,7 @@ describe("state reconstruction", () => {
     const { hub, case_id } = newCase();
     const created = hub.getCase(case_id).created_at;
     expect(hub.getCase(case_id, { time: created }).version).toBe(1);
+    expect(() => hub.getCase(case_id, { version: 2 })).toThrow(/version 2 does not exist yet/);
     expect(() => hub.getCase(case_id, { time: "2000-01-01T00:00:00Z" })).toThrow(/did not exist/);
     expect(() => hub.getCase("missing")).toThrow(NotFoundError);
   });
@@ -129,6 +130,22 @@ describe("commands", () => {
       ["T1", "From the other session"],
       ["T2", "Mine"],
     ]);
+  });
+
+  it("says when it gave up retrying, unlike a stale expected_version", () => {
+    const path = tempDb();
+    const other = new Hub(new SqliteEventStore(path));
+    const { case_id } = other.createCase({ title: "Busy", objective: "Constant writers" });
+
+    // Every append loses the race.
+    const store = new SqliteEventStore(path);
+    const append = store.append.bind(store);
+    store.append = (...args) => {
+      other.addTask(case_id, { title: "Interloper" });
+      return append(...args);
+    };
+    expect(() => new Hub(store).addTask(case_id, { title: "Mine" })).toThrow(/gave up after 3 attempts/);
+    expect(other.getCase(case_id).tasks.map((t) => t.title)).not.toContain("Mine");
   });
 });
 

@@ -11,7 +11,10 @@ const write = {
     .string()
     .max(200)
     .optional()
-    .describe("Who is making this change, such as an agent or person name. Stored as reported, not verified."),
+    .describe(
+      "Who is making this change, such as an agent or person name. Defaults to the MCP client's name. " +
+        "Stored as reported, not verified.",
+    ),
   expected_version: z
     .number()
     .int()
@@ -32,6 +35,9 @@ export function createMcpServer(hub: Hub, version: string): McpServer {
         "independently verified unless marked otherwise.",
     },
   );
+
+  // Without an explicit actor, attribute the write to the client's self-reported name.
+  const who = (actor: string | undefined) => actor ?? server.server.getClientVersion()?.name;
 
   // Handler arguments are typed by `S`. The SDK cannot infer its callback type
   // from a generic shape, hence the cast at registration. Writes only append
@@ -70,7 +76,7 @@ export function createMcpServer(hub: Hub, version: string): McpServer {
       description: z.string().optional().describe("Background and scope."),
       actor: write.actor,
     },
-    ({ actor, ...input }) => ({ case: hub.createCase(input, { actor }) }),
+    ({ actor, ...input }) => ({ case: hub.createCase(input, { actor: who(actor) }) }),
   );
 
   tool(
@@ -112,7 +118,7 @@ export function createMcpServer(hub: Hub, version: string): McpServer {
       ...write,
     },
     ({ case_id, actor, expected_version, ...input }) => {
-      const { case: s, task_id } = hub.addTask(case_id, input, { actor, expected_version });
+      const { case: s, task_id } = hub.addTask(case_id, input, { actor: who(actor), expected_version });
       return { case_id, version: s.version, task: findTask(s, task_id) };
     },
   );
@@ -128,7 +134,7 @@ export function createMcpServer(hub: Hub, version: string): McpServer {
       ...write,
     },
     ({ case_id, actor, expected_version, ...input }) => {
-      const s = hub.setTaskStatus(case_id, input, { actor, expected_version });
+      const s = hub.setTaskStatus(case_id, input, { actor: who(actor), expected_version });
       return { case_id, version: s.version, task: findTask(s, input.task_id) };
     },
   );
@@ -146,7 +152,7 @@ export function createMcpServer(hub: Hub, version: string): McpServer {
       ...write,
     },
     ({ case_id, actor, expected_version, ...input }) => {
-      const { case: s, decision_id } = hub.recordDecision(case_id, input, { actor, expected_version });
+      const { case: s, decision_id } = hub.recordDecision(case_id, input, { actor: who(actor), expected_version });
       return {
         case_id,
         version: s.version,
@@ -172,7 +178,7 @@ export function createMcpServer(hub: Hub, version: string): McpServer {
       ...write,
     },
     ({ case_id, actor, expected_version, ...input }) => {
-      const { case: s, evidence_id } = hub.linkEvidence(case_id, input, { actor, expected_version });
+      const { case: s, evidence_id } = hub.linkEvidence(case_id, input, { actor: who(actor), expected_version });
       return { case_id, version: s.version, evidence: s.evidence.find((e) => e.evidence_id === evidence_id) };
     },
   );
