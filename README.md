@@ -182,6 +182,8 @@ Each evidence item shows its `latest_check` and `observed_result`, the result of
 
 [`skills/verified-outcomes`](skills/verified-outcomes/SKILL.md) tells an agent how to decide what done means, check it with `check_evidence`, and look again before closing a case. To use it, copy the folder into your client's skills directory, such as `~/.claude/skills/` for Claude Code.
 
+[`skills/shared-documents`](skills/shared-documents/SKILL.md) tells an agent where a document it wrote should live so other agents can read it from Git, how to publish a non-sensitive assessment in `docs/assessments/`, and how to link the published revision to a Hub case.
+
 ## Develop
 
 ```sh

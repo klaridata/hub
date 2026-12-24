@@ -16,7 +16,7 @@
 - `src/cli.ts`: entry point (`serve`, `seed-roadmap`, `check-evidence`).
 - `src/seed/roadmap.ts`: the roadmap case Klaridata uses to manage itself.
 - `skills/`: portable agent skills that use the hub's tools; no code depends on them.
-- `docs/`: vision, architecture, security limitations, roadmap, and ADRs.
+- `docs/`: vision, architecture, security limitations, roadmap, and ADRs. `docs/assessments/` holds published assessments; see `skills/shared-documents`.
 
 ## Rules
 
