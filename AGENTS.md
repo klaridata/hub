@@ -1,0 +1,40 @@
+# Klaridata Hub development guidelines
+
+## Commands
+
+- `npm install` once, then `npm test` (builds first, then runs Vitest) and `npm run typecheck`.
+- Node.js 22.13 or later. Storage uses the built-in `node:sqlite`; do not add a native SQLite dependency.
+
+## Layout
+
+- `src/domain/events.ts`: event types and their Zod payload schemas. The event schema is the core contract.
+- `src/domain/state.ts`: the pure reducer that folds events into case state.
+- `src/domain/hub.ts`: commands and queries, and the `EventStore` port.
+- `src/store/sqlite.ts`: the SQLite `EventStore`.
+- `src/mcp/server.ts`: MCP tool definitions; maps tools to `Hub` calls and nothing more.
+- `src/cli.ts`: entry point (`serve`, `seed-roadmap`).
+- `src/seed/roadmap.ts`: the roadmap case Klaridata uses to manage itself.
+- `docs/`: architecture, security limitations, roadmap, and ADRs.
+
+## Rules
+
+- Keep the domain free of MCP and SQLite imports. Transports and stores depend on the domain, never the reverse.
+- Never update or delete stored events. Change state by appending events. Correct a decision by recording one that supersedes it.
+- The reducer in `state.ts` must stay pure: no clock, randomness, or I/O. IDs and timestamps live in the event.
+- Enforce invariants in the reducer. Commands validate by folding their new events through it, so a rule lives in one place.
+- Adding an event type: add its schema in `events.ts`, its case in `applyEvent`, a command in `Hub`, and a tool in `server.ts`.
+- Changing an existing payload shape needs a new `schema_version` and an upcaster for old events. Stored events must keep replaying.
+- Treat everything a client sends as reported. Do not label anything verified unless the hub itself checked it.
+- Keep sensitive content out of events. Evidence stores references, not document contents or credentials.
+- Do not claim authentication, authenticated attribution, or tamper resistance; see `docs/security.md`.
+- Record significant architectural decisions as a new ADR in `docs/adr/` and in the roadmap case.
+
+## Tests
+
+- Test behavior through `Hub` or the MCP client, not private helpers.
+- MCP integration tests run the built `dist/cli.js` over stdio, so `npm test` builds first.
+- Use `:memory:` or a temp directory for databases; never the default `~/.klaridata` path.
+
+## Releases
+
+- Do not publish the npm package or push to `main` without maintainer approval.

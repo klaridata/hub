@@ -1,0 +1,259 @@
+import { randomUUID } from "node:crypto";
+import {
+  parseEventData,
+  type CaseEvent,
+  type EvidenceKind,
+  type NewEvent,
+  type TaskStatus,
+} from "./events.js";
+import { applyEvent, findTask, InvariantError, replay, type CaseState } from "./state.js";
+
+/** Storage port. The domain depends on this, never on a concrete database. */
+export interface EventStore {
+  /** Events of one case in version order, optionally limited to a version range. */
+  readCase(caseId: string, range?: { from?: number; to?: number }): CaseEvent[];
+  listCaseIds(): string[];
+  /**
+   * Appends events atomically after `expectedVersion`.
+   * Throws ConflictError when the case has moved past that version.
+   */
+  append(
+    caseId: string,
+    expectedVersion: number,
+    events: NewEvent[],
+    reportedActor: string | null,
+  ): CaseEvent[];
+}
+
+/** Base class for errors a client caused and can correct. */
+export class HubError extends Error {
+  override name = "HubError";
+}
+
+export class NotFoundError extends HubError {
+  override name = "NotFoundError";
+}
+
+/** Another writer appended to the case first. Re-read the case and retry. */
+export class ConflictError extends HubError {
+  override name = "ConflictError";
+}
+
+export interface WriteOptions {
+  /** Free-text actor name. Stored as reported; never authenticated. */
+  actor?: string;
+  /** Fail with ConflictError unless the case is at exactly this version. */
+  expected_version?: number;
+}
+
+export interface CaseSummary {
+  case_id: string;
+  title: string;
+  objective: string;
+  version: number;
+  updated_at: string;
+  task_counts: Partial<Record<TaskStatus, number>>;
+  open_decisions: number;
+}
+
+export interface AsOf {
+  /** Reconstruct the case as it was after this version. */
+  version?: number;
+  /** Reconstruct the case from events recorded at or before this ISO-8601 time. */
+  time?: string;
+}
+
+const MAX_ATTEMPTS = 3;
+
+/**
+ * Domain commands and queries. Commands validate against the current state,
+ * then append events; state itself is never stored, only derived by replay.
+ * Nothing here knows about MCP.
+ */
+export class Hub {
+  constructor(private readonly store: EventStore) {}
+
+  listCases(): CaseSummary[] {
+    return this.store.listCaseIds().map((id) => {
+      const s = this.getCase(id);
+      const task_counts: Partial<Record<TaskStatus, number>> = {};
+      for (const t of s.tasks) task_counts[t.status] = (task_counts[t.status] ?? 0) + 1;
+      return {
+        case_id: s.case_id,
+        title: s.title,
+        objective: s.objective,
+        version: s.version,
+        updated_at: s.updated_at,
+        task_counts,
+        open_decisions: s.decisions.filter((d) => d.status === "active").length,
+      };
+    });
+  }
+
+  /** Current state, or historical state when `asOf` is given. */
+  getCase(caseId: string, asOf: AsOf = {}): CaseState {
+    if (asOf.version !== undefined && asOf.time !== undefined) {
+      throw new HubError("Pass either a version or a time, not both");
+    }
+    let events = this.store.readCase(caseId, { to: asOf.version });
+    if (asOf.time !== undefined) {
+      const t = Date.parse(asOf.time);
+      if (Number.isNaN(t)) throw new HubError(`Invalid time: ${asOf.time}`);
+      events = events.filter((e) => Date.parse(e.recorded_at) <= t);
+    }
+    const state = replay(events);
+    if (!state) {
+      const existsLater = this.store.readCase(caseId, { to: 1 }).length > 0;
+      throw new NotFoundError(
+        existsLater ? `Case ${caseId} did not exist at that point` : `Case ${caseId} not found`,
+      );
+    }
+    return state;
+  }
+
+  getHistory(caseId: string, range: { from?: number; to?: number } = {}): CaseEvent[] {
+    const events = this.store.readCase(caseId, range);
+    if (events.length === 0 && this.store.readCase(caseId, { to: 1 }).length === 0) {
+      throw new NotFoundError(`Case ${caseId} not found`);
+    }
+    return events;
+  }
+
+  createCase(
+    input: { title: string; objective: string; description?: string },
+    opts: WriteOptions = {},
+  ): CaseState {
+    const caseId = randomUUID();
+    const data = parseEventData("case.created", input);
+    this.store.append(caseId, 0, [{ type: "case.created", data }], opts.actor ?? null);
+    return this.getCase(caseId);
+  }
+
+  addTask(
+    caseId: string,
+    input: { title: string; description?: string },
+    opts: WriteOptions = {},
+  ): { case: CaseState; task_id: string } {
+    let taskId = "";
+    const state = this.write(caseId, opts, (s) => {
+      taskId = nextId("T", s.tasks.map((t) => t.task_id));
+      return [{ type: "task.added", data: parseEventData("task.added", { task_id: taskId, ...input }) }];
+    });
+    return { case: state, task_id: taskId };
+  }
+
+  setTaskStatus(
+    caseId: string,
+    input: { task_id: string; status: TaskStatus; note?: string },
+    opts: WriteOptions = {},
+  ): CaseState {
+    return this.write(caseId, opts, (s) => {
+      const task = findTask(s, input.task_id);
+      if (!task) throw new NotFoundError(`Task ${input.task_id} not found in case ${caseId}`);
+      const data = parseEventData("task.status_changed", {
+        task_id: input.task_id,
+        from: task.status,
+        to: input.status,
+        note: input.note,
+      });
+      return [{ type: "task.status_changed", data }];
+    });
+  }
+
+  recordDecision(
+    caseId: string,
+    input: { title: string; rationale: string; alternatives?: string[]; supersedes?: string },
+    opts: WriteOptions = {},
+  ): { case: CaseState; decision_id: string } {
+    let decisionId = "";
+    const state = this.write(caseId, opts, (s) => {
+      decisionId = nextId("D", s.decisions.map((d) => d.decision_id));
+      const data = parseEventData("decision.recorded", { decision_id: decisionId, ...input });
+      return [{ type: "decision.recorded", data }];
+    });
+    return { case: state, decision_id: decisionId };
+  }
+
+  linkEvidence(
+    caseId: string,
+    input: {
+      kind: EvidenceKind;
+      uri: string;
+      title: string;
+      summary?: string;
+      target_type: "case" | "task" | "decision";
+      target_id?: string;
+    },
+    opts: WriteOptions = {},
+  ): { case: CaseState; evidence_id: string } {
+    let evidenceId = "";
+    const state = this.write(caseId, opts, (s) => {
+      const { target_type, target_id, ...rest } = input;
+      evidenceId = nextId("E", s.evidence.map((e) => e.evidence_id));
+      const data = parseEventData("evidence.linked", {
+        evidence_id: evidenceId,
+        ...rest,
+        target: target_id === undefined ? { type: target_type } : { type: target_type, id: target_id },
+        assurance: "reported",
+      });
+      return [{ type: "evidence.linked", data }];
+    });
+    return { case: state, evidence_id: evidenceId };
+  }
+
+  /**
+   * Reads the case, builds events from it, checks them with the same reducer
+   * that replays the log, and appends them at that version. Without `expected_version`, a concurrent write causes a re-read and
+   * re-validation, up to MAX_ATTEMPTS. With it, the conflict goes to the caller.
+   */
+  private write(
+    caseId: string,
+    opts: WriteOptions,
+    decide: (state: CaseState) => NewEvent[],
+  ): CaseState {
+    for (let attempt = 1; ; attempt++) {
+      const state = this.getCase(caseId);
+      if (opts.expected_version !== undefined && state.version !== opts.expected_version) {
+        throw new ConflictError(
+          `Case ${caseId} is at version ${state.version}, not ${opts.expected_version}`,
+        );
+      }
+      const events = decide(state);
+      check(state, events);
+      try {
+        this.store.append(caseId, state.version, events, opts.actor ?? null);
+        return this.getCase(caseId);
+      } catch (err) {
+        const retry = err instanceof ConflictError && opts.expected_version === undefined;
+        if (!retry || attempt >= MAX_ATTEMPTS) throw err;
+      }
+    }
+  }
+}
+
+/** Next per-case identifier, such as T3 after T1 and T2. */
+function nextId(prefix: string, existing: string[]): string {
+  return `${prefix}${existing.length + 1}`;
+}
+
+/** Folds provisional events into the state so commands obey the reducer's invariants. */
+function check(state: CaseState, events: NewEvent[]): void {
+  try {
+    events.reduce(
+      (s, e, i) =>
+        applyEvent(s, {
+          ...e,
+          event_id: "provisional",
+          case_id: state.case_id,
+          version: state.version + i + 1,
+          schema_version: 1,
+          recorded_at: s.updated_at,
+          reported_actor: null,
+        } as CaseEvent),
+      state,
+    );
+  } catch (err) {
+    if (err instanceof InvariantError) throw new HubError(err.message);
+    throw err;
+  }
+}

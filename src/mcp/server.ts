@@ -1,0 +1,166 @@
+import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
+import { z } from "zod";
+import { EVIDENCE_KINDS, TASK_STATUSES } from "../domain/events.js";
+import { HubError, type Hub } from "../domain/hub.js";
+
+const caseId = z.string().describe("Case ID from list_cases or create_case.");
+const write = {
+  actor: z
+    .string()
+    .max(200)
+    .optional()
+    .describe("Who is making this change, such as an agent or person name. Stored as reported, not verified."),
+  expected_version: z
+    .number()
+    .int()
+    .min(1)
+    .optional()
+    .describe("Reject the write unless the case is at this version. Use the version from get_case_context."),
+};
+
+/** Builds an MCP server exposing the hub. Transport is chosen by the caller. */
+export function createMcpServer(hub: Hub, version: string): McpServer {
+  const server = new McpServer(
+    { name: "klaridata-hub", version },
+    {
+      instructions:
+        "Klaridata keeps persistent operational context as cases: long-lived objectives with tasks, " +
+        "decisions, and evidence links. Every change is an append-only, versioned event. Call list_cases, " +
+        "then get_case_context before acting on a case. Information here is reported by clients and not " +
+        "independently verified unless marked otherwise.",
+    },
+  );
+
+  // Handler arguments are typed by `S`. The SDK cannot infer its callback type
+  // from a generic shape, hence the cast at registration.
+  const tool = <S extends z.ZodRawShape>(
+    name: string,
+    description: string,
+    inputSchema: S,
+    handler: (args: z.infer<z.ZodObject<S>>) => unknown,
+  ) =>
+    server.registerTool(name, { description, inputSchema }, (async (args: z.infer<z.ZodObject<S>>) =>
+      run(() => handler(args))) as never);
+
+  tool("list_cases", "List all cases with their objective, version, and task counts by status.", {}, () => ({
+    cases: hub.listCases(),
+  }));
+
+  tool(
+    "create_case",
+    "Create a case: a persistent, long-lived business objective that tasks, decisions, and evidence belong to.",
+    {
+      title: z.string().describe("Short name of the case."),
+      objective: z.string().describe("The business objective the case pursues."),
+      description: z.string().optional().describe("Background and scope."),
+      actor: write.actor,
+    },
+    ({ actor, ...input }) => ({ case: hub.createCase(input, { actor }) }),
+  );
+
+  tool(
+    "get_case_context",
+    "Get the full state of a case: objective, tasks, decisions, and evidence. Pass as_of_version or as_of_time " +
+      "to reconstruct the case as it was at that point.",
+    {
+      case_id: caseId,
+      as_of_version: z.number().int().min(1).optional().describe("Reconstruct state after this event version."),
+      as_of_time: z.string().optional().describe("Reconstruct state from events recorded at or before this ISO-8601 time."),
+    },
+    ({ case_id, as_of_version, as_of_time }) => ({
+      case: hub.getCase(case_id, { version: as_of_version, time: as_of_time }),
+    }),
+  );
+
+  tool(
+    "get_history",
+    "List the events of a case in order, optionally within a version range.",
+    {
+      case_id: caseId,
+      from_version: z.number().int().min(1).optional(),
+      to_version: z.number().int().min(1).optional(),
+    },
+    ({ case_id, from_version, to_version }) => ({
+      events: hub.getHistory(case_id, { from: from_version, to: to_version }),
+    }),
+  );
+
+  tool(
+    "add_task",
+    "Add a task to a case. New tasks start as todo.",
+    {
+      case_id: caseId,
+      title: z.string(),
+      description: z.string().optional(),
+      ...write,
+    },
+    ({ case_id, actor, expected_version, ...input }) =>
+      hub.addTask(case_id, input, { actor, expected_version }),
+  );
+
+  tool(
+    "set_task_status",
+    `Change a task's status. Statuses: ${TASK_STATUSES.join(", ")}.`,
+    {
+      case_id: caseId,
+      task_id: z.string().describe("Task ID, such as T1."),
+      status: z.enum(TASK_STATUSES),
+      note: z.string().optional().describe("Why the status changed."),
+      ...write,
+    },
+    ({ case_id, actor, expected_version, ...input }) => ({
+      case: hub.setTaskStatus(case_id, input, { actor, expected_version }),
+    }),
+  );
+
+  tool(
+    "record_decision",
+    "Record a decision with its rationale. To change a decision, record a new one that supersedes it; " +
+      "decisions are never edited.",
+    {
+      case_id: caseId,
+      title: z.string(),
+      rationale: z.string(),
+      alternatives: z.array(z.string()).optional().describe("Options considered and not chosen."),
+      supersedes: z.string().optional().describe("ID of an active decision this one replaces, such as D1."),
+      ...write,
+    },
+    ({ case_id, actor, expected_version, ...input }) =>
+      hub.recordDecision(case_id, input, { actor, expected_version }),
+  );
+
+  tool(
+    "link_evidence",
+    "Link a reference to supporting material, such as a commit, document, or URL, to a case, task, or decision. " +
+      "The hub stores the reference only, not the content, and marks it as reported: it does not check it.",
+    {
+      case_id: caseId,
+      kind: z.enum(EVIDENCE_KINDS),
+      uri: z.string().describe("Where the evidence lives: a URL, commit SHA, or repository path."),
+      title: z.string(),
+      summary: z.string().optional().describe("What the evidence shows. Avoid copying sensitive content."),
+      target_type: z.enum(["case", "task", "decision"]),
+      target_id: z.string().optional().describe("Task or decision ID. Omit when target_type is case."),
+      ...write,
+    },
+    ({ case_id, actor, expected_version, ...input }) =>
+      hub.linkEvidence(case_id, input, { actor, expected_version }),
+  );
+
+  return server;
+}
+
+/** Runs a handler and turns its result or client error into a tool result. */
+function run(fn: () => unknown): CallToolResult {
+  try {
+    const result = fn() as Record<string, unknown>;
+    return { content: [{ type: "text", text: JSON.stringify(result, null, 2) }], structuredContent: result };
+  } catch (err) {
+    if (err instanceof HubError || err instanceof z.ZodError) {
+      const message = err instanceof z.ZodError ? z.prettifyError(err) : err.message;
+      return { isError: true, content: [{ type: "text", text: `${err.name}: ${message}` }] };
+    }
+    throw err;
+  }
+}
