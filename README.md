@@ -174,6 +174,8 @@ When the evidence has an `invocation`, the read's `object_args` values joined wi
 
 The result is `confirmed` when every field has exactly that value (`1` does not equal `"1"`), `contradicted` when any differs or is missing or the object does not exist (`object_missing`), and `unreachable` when the read gave no answer: the server could not start, timed out after 20 seconds, or returned another error. The check stores the read's arguments, the predicate, and only the fields the predicate names. Use object references as arguments and name only fields that are not sensitive.
 
+`contradicted` means the claim was not true when it was checked, not that the action failed. A result that is still pending, such as a payment that is accepted but not yet executed, shows this way too. The hub cannot know which values mean pending in another system, so read the observed value before you treat it as a failure, and check again later instead of repeating the action.
+
 Each evidence item shows its `latest_check` and `observed_result`, the result of the latest check that reached the system. A `done` task gets `contradicted_evidence` while any of its evidence was last observed contradicted. The hub does not schedule checks; re-run `check-evidence` from cron or an agent schedule.
 
 ## Skills
