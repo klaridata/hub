@@ -1,12 +1,53 @@
 # Klaridata Hub
 
-Klaridata is an open-source, headless control plane for human and AI collaboration on business operations. The [vision](docs/vision.md) describes where it is going; this repository holds its first part.
+**Minimal, open-source infrastructure for AI-assisted business operations.**
 
-Klaridata Hub gives AI agents persistent operational context: long-lived cases with their tasks, decisions, and evidence, recorded as an append-only event history that any MCP client can read and extend across sessions.
+Klaridata is an exploration of a headless control plane for humans, AI agents and existing business systems.
 
-This is an early local prototype. It runs on your machine, stores data in one SQLite file, and is meant for synthetic or non-sensitive information. Read [Security limitations](docs/security.md) before using it with real data.
+Bring your own AI, tools, interfaces and infrastructure. Klaridata helps them work together around shared business objectives, persistent operational context and verifiable outcomes.
 
-Klaridata makes existing tools work better together instead of replacing them: it works with any MCP client, records and checks work done elsewhere, and keeps operational state independent of the model you use. See [Architecture](docs/architecture.md) for how it works and [Roadmap](docs/roadmap.md) for what comes next.
+## Why Klaridata?
+
+AI agents are becoming increasingly capable, but accomplishing real business objectives often requires working across multiple systems, people, tools and sessions.
+
+Connecting more tools is only part of the solution. We also need to understand:
+
+- What are we trying to accomplish?
+- What has already been done, and why?
+- Which capabilities are available, and how can they work together?
+- What requires human intervention?
+- How do we know the intended outcome was achieved?
+- How can successful strategies be reused?
+
+Klaridata explores these problems without imposing another user interface, replacing existing systems or tying organizations to a particular AI provider.
+
+## Philosophy
+
+- **Headless by design.** Users choose how they communicate, manage and visualize their work.
+- **Open-source first.** Integrate existing solutions before building new ones.
+- **Minimalism.** Build only what demonstrates practical value.
+- **Federation over duplication.** Respect existing sources of truth.
+- **Agent independence.** Complement native agent memory, skills and conversation history.
+- **Evidence over assertions.** A successful tool invocation does not necessarily mean a successful business outcome.
+- **Earned opinions.** Let real-world experiments determine which conventions and abstractions belong in the project.
+
+## The Hub
+
+Klaridata Hub is the first component of this vision: a lightweight MCP server providing persistent operational context across agents, sessions and tools.
+
+It represents long-lived business objectives through cases, tasks, decisions and evidence, with an append-only event history and support for independently checking specific claims against external systems.
+
+The Hub is deliberately small. It is not an AI assistant, MCP gateway, project management platform, credential manager or workflow engine.
+
+## Project status
+
+Klaridata is an early, experimental open-source project being developed through practical use, research and integration experiments.
+
+The current implementation runs locally using Node.js, SQLite and MCP. It is intended for synthetic or non-sensitive information.
+
+Read the [security limitations](docs/security.md) before using it with real business data.
+
+See the [vision](docs/vision.md), [architecture](docs/architecture.md) and [roadmap](docs/roadmap.md) for more information.
 
 ## What it does
 
@@ -143,6 +184,33 @@ npm run typecheck
 ```
 
 See [AGENTS.md](AGENTS.md) for development guidelines and [docs/adr](docs/adr) for architectural decisions.
+
+## Development through experimentation
+
+Klaridata evolves through dogfooding and experiments rather than a predetermined feature backlog.
+
+Areas of exploration include:
+
+- Interoperability with existing MCP gateways.
+- Shared operational context across independent agents and humans.
+- Portable skills and reusable operational strategies.
+- Evidence checking against authoritative systems.
+- Resumable operations involving human approval.
+- Reproducible provisioning of open-source tools and infrastructure.
+
+These are research directions, not commitments to build new components.
+
+When an existing tool adequately solves a problem, we prefer to adopt it. When an experiment reveals a recurring gap, we explore the smallest useful addition to Klaridata.
+
+The core should grow more slowly than the ecosystem around it.
+
+## Contributing
+
+Contributions, integration experiments, alternative approaches and constructive criticism are welcome.
+
+We are particularly interested in real operational problems, existing open-source solutions and evidence of what works in practice.
+
+Sometimes the best contribution is discovering that a proposed feature does not need to be built.
 
 ## License
 
