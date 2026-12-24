@@ -17,14 +17,17 @@ import {
 } from "./events.js";
 import { applyEvent, findTask, InvariantError, replay, type CaseState, type Evidence } from "./state.js";
 
-export type ReadOutcome = { ok: true; value: unknown } | { ok: false; reason: UnreachableReason };
+export type ReadOutcome = { ok: true; value: unknown } | { ok: false; reason: UnreachableReason | "not_found" };
 
 /**
  * Port for reading an object from its system of record through a read-only
- * connection. Resolves with the result or why there is none; throws HubError
- * to refuse a read, such as when no connection is configured or the tool is not allowed.
+ * connection. Both methods throw HubError to refuse a read, such as when no
+ * connection is configured or the tool is not allowed.
  */
 export interface EvidenceReader {
+  /** The tool's arguments that together identify the object it reads. */
+  objectArgs(tool: string): string[];
+  /** Resolves with the result or why there is none. `not_found` means the system said the object does not exist. */
   read(tool: string, args: Record<string, Scalar>): Promise<ReadOutcome>;
 }
 
@@ -238,12 +241,14 @@ export class Hub {
     input: { evidence_id: string; read: { tool: string; arguments: Record<string, Scalar> }; predicate: Predicate },
     opts: WriteOptions = {},
   ): Promise<{ case: CaseState; evidence: Evidence }> {
-    const read = checkReadSchema.parse(input.read);
+    const { tool, arguments: args } = checkReadSchema.parse(input.read);
     const predicate = predicateSchema.parse(input.predicate);
     const current = this.getCase(caseId);
     if (!current.evidence.some((e) => e.evidence_id === input.evidence_id)) {
       throw new NotFoundError(`Evidence ${input.evidence_id} not found in case ${caseId}`);
     }
+    if (!this.reader) throw new HubError("No read-only checker connection is configured; nothing was checked");
+    const read = { tool, arguments: args, object_args: this.reader.objectArgs(tool) };
     const base = { evidence_id: input.evidence_id, level: "state_verified", method: "read_back", read, predicate } as const;
     // Refuse a check the reducer would reject, such as a read of another object, before reading anything.
     check(current, [
@@ -252,14 +257,16 @@ export class Hub {
         data: { ...base, result: "unreachable", observed: {}, unreachable_reason: "connection_failed", observed_at: new Date().toISOString() },
       },
     ]);
-    if (!this.reader) throw new HubError("No read-only checker connection is configured; nothing was checked");
-    const outcome = await this.reader.read(read.tool, read.arguments);
+    const outcome = await this.reader.read(tool, args);
     const observed_at = new Date().toISOString();
     let data: EventData<"evidence.checked">;
     if (outcome.ok) {
       const observed: Observation = {};
       for (const path of Object.keys(predicate)) observed[path] = pick(outcome.value, path);
       data = { ...base, result: evaluatePredicate(predicate, observed), observed, observed_at };
+    } else if (outcome.reason === "not_found") {
+      const observed: Observation = Object.fromEntries(Object.keys(predicate).map((path) => [path, null]));
+      data = { ...base, result: "contradicted", observed, object_missing: true, observed_at };
     } else {
       data = { ...base, result: "unreachable", observed: {}, unreachable_reason: outcome.reason, observed_at };
     }

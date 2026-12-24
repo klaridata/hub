@@ -180,7 +180,10 @@ export function createMcpServer(hub: Hub, version: string): McpServer {
       invocation: z
         .object({
           tool: z.string().describe("The tool that was called, such as bank__create_payment."),
-          object_ref: z.string().describe("The object it acted on, such as a payment ID."),
+          object_ref: z.string().describe(
+            "The object it acted on, such as a payment ID. Join the parts with / when it takes several to identify it, " +
+              "such as owner/repo/tag for a GitHub release.",
+          ),
           args_hash: z
             .string()
             .optional()
@@ -200,8 +203,8 @@ export function createMcpServer(hub: Hub, version: string): McpServer {
     "check_evidence",
     "Read an object back from its system of record through the read-only connection configured on this " +
       "machine, and record the check on an evidence item. The result is confirmed when every field in expect " +
-      "has exactly that value, contradicted when any differs or is missing, and unreachable when the read " +
-      "returned nothing. When the evidence has an invocation, one argument value must equal its object_ref. " +
+      "has exactly that value, contradicted when any differs or is missing or the object does not exist, and " +
+      "unreachable when the read gave no answer. When the evidence has an invocation, the read must be of its object_ref. " +
       "Only the fields named in expect are stored. Returns the evidence with its latest check, and its task.",
     {
       case_id: caseId,
@@ -211,8 +214,8 @@ export function createMcpServer(hub: Hub, version: string): McpServer {
         .record(z.string(), z.union([z.string(), z.number(), z.boolean()]))
         .default({})
         .describe(
-          "Object-reference arguments for the read, such as {\"payment_id\": \"PMT-0001\"}. Must include the evidence's " +
-            "invocation.object_ref as a value when it has one. Stored with the check.",
+          "Object-reference arguments for the read, such as {\"payment_id\": \"PMT-0001\"}. The arguments that " +
+            "identify the object, joined with /, must equal the evidence's invocation.object_ref when it has one. Stored with the check.",
         ),
       expect: z
         .record(z.string(), z.union([z.string(), z.number(), z.boolean()]))

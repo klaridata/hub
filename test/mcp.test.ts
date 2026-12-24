@@ -155,7 +155,7 @@ describe("MCP server", () => {
           command,
           args: [join(process.cwd(), "test/fixtures/bank-server.mjs")],
           env: { BANK_STATE: state },
-          read_tools: ["get_payment"],
+          read_tools: { get_payment: { object_args: ["payment_id"], not_found: ["Unknown payment"] } },
         }),
       );
     const client = new Client({ name: "test", version: "1" });
@@ -206,14 +206,21 @@ describe("MCP server", () => {
       call(client, "check_evidence", { ...check, arguments: { payment_id: "PMT-0002" } }),
     ).rejects.toThrow(/Evidence E1 claims object PMT-0001/);
 
-    // A read the server answers with an error, and a server that cannot start, are unreachable.
+    // An object the system says does not exist contradicts the claim.
     writeFileSync(state, JSON.stringify({ payments: {} }));
+    expect(await call(client, "check_evidence", check)).toMatchObject({
+      evidence: { latest_check: { result: "contradicted", object_missing: true, observed: { "payment.status": null } } },
+      task: { contradicted_evidence: ["E1"] },
+    });
+
+    // Any other error the server answers with, and a server that cannot start, are unreachable.
+    writeFileSync(state, "not json");
     expect(await call(client, "check_evidence", check)).toMatchObject({
       evidence: { latest_check: { result: "unreachable", unreachable_reason: "tool_error", observed: {} } },
     });
     writeChecker(join(dir, "missing-command"));
     expect(await call(client, "check_evidence", check)).toMatchObject({
-      version: 8,
+      version: 9,
       evidence: { latest_check: { result: "unreachable", unreachable_reason: "connection_failed" } },
     });
     await client.close();

@@ -9,6 +9,8 @@ import { HubError, type EvidenceReader, type ReadOutcome } from "../domain/hub.j
 /**
  * The read-only connection the user configures on the machine. The hub starts
  * `command` over stdio for each check and calls only tools in `read_tools`.
+ * Each names the arguments that identify the object it reads, and optionally
+ * the error texts by which the system says that object does not exist.
  * `via` names a gateway's call tool, such as Toolport's `toolport_call_tool`,
  * when its tools are reachable only through it.
  */
@@ -17,7 +19,12 @@ const configSchema = z
     command: z.string().min(1),
     args: z.array(z.string()).default([]),
     env: z.record(z.string(), z.string()).default({}),
-    read_tools: z.array(z.string().min(1)).min(1),
+    read_tools: z
+      .record(
+        z.string().min(1),
+        z.object({ object_args: z.array(z.string().min(1)).min(1).max(10), not_found: z.array(z.string().min(1)).default([]) }).strict(),
+      )
+      .refine((tools) => Object.keys(tools).length > 0, "Name at least one read tool"),
     via: z.string().min(1).optional(),
   })
   .strict();
@@ -28,11 +35,13 @@ const TIMEOUT_MS = 20_000;
 export class McpEvidenceReader implements EvidenceReader {
   constructor(private readonly configPath: string) {}
 
+  objectArgs(tool: string): string[] {
+    return this.readTool(this.loadConfig(), tool).object_args;
+  }
+
   async read(tool: string, args: Record<string, Scalar>): Promise<ReadOutcome> {
     const config = this.loadConfig();
-    if (!config.read_tools.includes(tool)) {
-      throw new HubError(`${tool} is not in read_tools in ${this.configPath}; nothing was checked`);
-    }
+    const { not_found } = this.readTool(config, tool);
     const transport = new StdioClientTransport({
       command: config.command,
       args: config.args,
@@ -44,9 +53,9 @@ export class McpEvidenceReader implements EvidenceReader {
       await client.connect(transport, { timeout: TIMEOUT_MS });
       const call = config.via ? { name: config.via, arguments: { name: tool, arguments: args } } : { name: tool, arguments: args };
       const result = await client.callTool(call, undefined, { timeout: TIMEOUT_MS });
-      if (result.isError) return { ok: false, reason: "tool_error" };
-      if (result.structuredContent) return { ok: true, value: result.structuredContent };
       const text = (result.content as { type: string; text?: string }[]).find((c) => c.type === "text")?.text;
+      if (result.isError) return { ok: false, reason: not_found.some((s) => text?.includes(s)) ? "not_found" : "tool_error" };
+      if (result.structuredContent) return { ok: true, value: result.structuredContent };
       try {
         return { ok: true, value: JSON.parse(text ?? "") };
       } catch {
@@ -58,6 +67,12 @@ export class McpEvidenceReader implements EvidenceReader {
     } finally {
       await client.close().catch(() => {});
     }
+  }
+
+  private readTool(config: z.infer<typeof configSchema>, tool: string) {
+    const entry = Object.hasOwn(config.read_tools, tool) ? config.read_tools[tool] : undefined;
+    if (!entry) throw new HubError(`${tool} is not in read_tools in ${this.configPath}; nothing was checked`);
+    return entry;
   }
 
   private loadConfig(): z.infer<typeof configSchema> {
