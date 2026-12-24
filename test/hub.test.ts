@@ -53,6 +53,18 @@ describe("state reconstruction", () => {
     expect(notes()).toEqual([undefined, undefined]);
   });
 
+  it("records progress on an unchanged status only when given a note", () => {
+    const { hub, case_id } = newCase();
+    hub.addTask(case_id, { title: "Write docs" });
+    hub.setTaskStatus(case_id, { task_id: "T1", status: "in_progress", note: "outline" });
+    hub.setTaskStatus(case_id, { task_id: "T1", status: "in_progress", note: "first draft" });
+    expect(hub.getCase(case_id).tasks[0]).toMatchObject({ status: "in_progress", status_note: "first draft" });
+    expect(hub.getCase(case_id, { version: 3 }).tasks[0]?.status_note).toBe("outline");
+    expect(() => hub.setTaskStatus(case_id, { task_id: "T1", status: "in_progress" })).toThrow(/already in_progress/);
+    expect(hub.getCase(case_id).version).toBe(4);
+    expect(replay(hub.getHistory(case_id))).toEqual(hub.getCase(case_id));
+  });
+
   it("reconstructs by time and reports cases that did not exist yet", () => {
     const { hub, case_id } = newCase();
     const created = hub.getCase(case_id).created_at;
@@ -255,6 +267,19 @@ describe("evidence checks", () => {
     await hub.checkEvidence(case_id, { evidence_id: "E1", read: own, predicate: { "payment.status": "executed" } });
     await hub.checkEvidence(case_id, { evidence_id: "E2", read: other, predicate: { "payment.status": "returned" } });
     expect(hub.getCase(case_id).tasks[0]?.contradicted_evidence).toEqual(["E1"]);
+  });
+
+  it("matches a numeric ID in the read with the claimed reference", async () => {
+    const reader = fakeReader();
+    const { hub, case_id } = newCase(new Hub(new SqliteEventStore(":memory:"), reader));
+    const invocation = { tool: "issue_write", object_ref: "12" };
+    hub.linkEvidence(case_id, { kind: "note", uri: "issue:12", title: "Issue", target_type: "case", invocation });
+    reader.next = payment("executed");
+    const read = (issue_number: number) => ({ tool: "issue_read", arguments: { issue_number } });
+    const predicate = { "payment.status": "executed" };
+    await expect(hub.checkEvidence(case_id, { evidence_id: "E1", read: read(13), predicate })).rejects.toThrow(HubError);
+    const { evidence } = await hub.checkEvidence(case_id, { evidence_id: "E1", read: read(12), predicate });
+    expect(evidence.observed_result).toBe("confirmed");
   });
 
   it("compares strictly and keeps only small scalar observations", async () => {

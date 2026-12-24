@@ -126,12 +126,13 @@ export function createMcpServer(hub: Hub, version: string): McpServer {
 
   tool(
     "set_task_status",
-    `Change a task's status. Statuses: ${TASK_STATUSES.join(", ")}. Returns the task and the new case version.`,
+    `Change a task's status. Statuses: ${TASK_STATUSES.join(", ")}. To record progress without changing the status, ` +
+      "pass the current status with a note. Returns the task and the new case version.",
     {
       case_id: caseId,
       task_id: z.string().describe("Task ID, such as T1."),
       status: z.enum(TASK_STATUSES),
-      note: z.string().optional().describe("Why the status changed."),
+      note: z.string().optional().describe("Why the status changed, or progress on an unchanged status. Replaces the note shown on the task."),
       ...write,
     },
     ({ case_id, actor, expected_version, ...input }) => {

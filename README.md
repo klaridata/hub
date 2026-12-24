@@ -1,10 +1,12 @@
 # Klaridata Hub
 
+Klaridata is an open-source, headless control plane for human and AI collaboration on business operations. The [vision](docs/vision.md) describes where it is going; this repository holds its first part.
+
 Klaridata Hub gives AI agents persistent operational context: long-lived cases with their tasks, decisions, and evidence, recorded as an append-only event history that any MCP client can read and extend across sessions.
 
 This is an early local prototype. It runs on your machine, stores data in one SQLite file, and is meant for synthetic or non-sensitive information. Read [Security limitations](docs/security.md) before using it with real data.
 
-Klaridata complements AI providers instead of competing with them: it works with any MCP client and keeps operational state independent of the model you use. See [Architecture](docs/architecture.md) for how it works and [Roadmap](docs/roadmap.md) for what comes next.
+Klaridata makes existing tools work better together instead of replacing them: it works with any MCP client, records and checks work done elsewhere, and keeps operational state independent of the model you use. See [Architecture](docs/architecture.md) for how it works and [Roadmap](docs/roadmap.md) for what comes next.
 
 ## What it does
 
@@ -82,7 +84,7 @@ claude mcp add klaridata -- node /path/to/hub/dist/cli.js serve
 | `get_case_context` | Get a case's tasks, decisions, and evidence, now or `as_of_version` / `as_of_time`. |
 | `get_history` | List a case's events, optionally within a version range. |
 | `add_task` | Add a task (starts as `todo`). Returns its ID, such as `T1`. |
-| `set_task_status` | Change a task's status with an optional note. |
+| `set_task_status` | Change a task's status with an optional note, or pass the current status with a note to record progress. |
 | `record_decision` | Record a decision with rationale, alternatives, and an optional decision it supersedes. |
 | `link_evidence` | Link a commit, file, document, URL, or note to the case, a task, or a decision, optionally with the `invocation` it claims. |
 | `check_evidence` | Read an object back through the configured read-only connection and record the check on an evidence item. |
@@ -122,7 +124,7 @@ node dist/cli.js check-evidence <case_id> E1 --tool bank__get_payment \
   --args '{"payment_id":"PMT-0001"}' --expect '{"payment.status":"executed"}'
 ```
 
-When the evidence has an `invocation`, one of the read's argument values must equal its `object_ref`, so a check reads the object the claim is about. The hub refuses any other read before connecting and records nothing. Evidence without an `invocation` can be checked with any read.
+When the evidence has an `invocation`, one of the read's argument values must equal its `object_ref` (a numeric ID matches its text form), so a check reads the object the claim is about. The hub refuses any other read before connecting and records nothing. Evidence without an `invocation` can be checked with any read.
 
 The result is `confirmed` when every field has exactly that value (`1` does not equal `"1"`), `contradicted` when any differs or is missing, and `unreachable` when the read returned nothing: the server could not start, timed out after 20 seconds, or returned an error. The check stores the read's arguments, the predicate, and only the fields the predicate names. Use object references as arguments and name only fields that are not sensitive.
 
