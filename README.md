@@ -135,6 +135,10 @@ The result is `confirmed` when every field has exactly that value (`1` does not 
 
 Each evidence item shows its `latest_check` and `observed_result`, the result of the latest check that reached the system. A `done` task gets `contradicted_evidence` while any of its evidence was last observed contradicted. The hub does not schedule checks; re-run `check-evidence` from cron or an agent schedule.
 
+## Skills
+
+[`skills/verified-outcomes`](skills/verified-outcomes/SKILL.md) tells an agent how to decide what done means, check it with `check_evidence`, and look again before closing a case. To use it, copy the folder into your client's skills directory, such as `~/.claude/skills/` for Claude Code.
+
 ## Develop
 
 ```sh
