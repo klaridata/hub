@@ -19,7 +19,8 @@ Call `get_case_context`. If the case has an active decision titled "Done means",
    - a read that would show the result being undone. A ledger can still say "paid" after the bank returned the money, so check the bank too.
    - the final check date: when the result can no longer change in practice, such as the end of the period in which a bank returns payments. If you do not know it, choose a reasonable date and say it is your assumption.
    - anything no system can show, with the person who must confirm it
-3. **Add one task per step, plus a last task "Outcome verified".**
+3. **Compare the criteria with the case's objective.** Ask whether all of them could hold while the objective is still not met. A merged fix, for example, helps nobody until it is deployed. Add what is missing.
+4. **Add one task per step, plus a last task "Outcome verified".**
 
 Use reads that `check_evidence` can make. If it refuses a tool, look for the same fact in a record it can read: a ledger entry that names the matched statement line can stand in for the statement. If there is none, name the person who must confirm that criterion.
 
@@ -52,7 +53,9 @@ Link evidence for every criterion to the "Outcome verified" task and check each 
 - **All confirmed, before that date:** keep it `in_progress` with the note "Holds as of <date>. Final check on or after <date>."
 - **Anything else:** keep it open and name the criterion that fails, who acts next, and when to check again.
 
-Criteria that a person confirms stay open until that person has done so. Note who and when, and call it confirmed by them, not verified.
+Before you set it to `done`, read the objective again. If every criterion holds but the objective is not met, keep the task open, record a new "Done means" that supersedes the old one, and add a task for what is missing. Put the gap in the case, not only in your reply.
+
+Criteria that a person confirms stay open until that person has done so. Note who and when, and call it confirmed by them, not verified. An approval or merge from an account that agents also use does not show that a person looked: ask them.
 
 ## Resume
 
