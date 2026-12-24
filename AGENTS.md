@@ -36,6 +36,16 @@
 - Pass `actor` as `<agent>-<short thread id>`, such as `amp-T-01a2a927`.
 - Git holds code, docs, and ADRs. Link them from the Hub by commit URL; never copy them. Keep sensitive data out of the Hub.
 
+## Feature bar
+
+Before proposing a new feature, add a Hub task whose note answers these three tests; build it only if all three pass and the maintainer approves:
+
+1. Nothing we already use (Git, GitHub Issues, Amp, AGENTS.md), and no assessed alternative (beads, Taskmaster, Aries, Agentpack, Toolport, Obot, ContextForge), covers the need adequately. Name what you checked.
+2. It strengthens checked evidence or non-code business cases.
+3. A real dogfooding need was recorded in the Hub before the proposal.
+
+Bug fixes, security fixes, and small usability fixes to features in daily use are not features; keep them small. When a proposal fails, adopt an existing tool, defer it as a finding, or drop it with a reason.
+
 ## Tests
 
 - Test behavior through `Hub` or the MCP client, not private helpers.
