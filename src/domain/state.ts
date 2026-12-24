@@ -5,7 +5,7 @@ export interface Task {
   title: string;
   description?: string;
   status: TaskStatus;
-  /** Note given with the latest status change, such as why the task is blocked. */
+  /** Note given with the latest status update, such as why the task is blocked. */
   status_note?: string;
   /** Set while the task is done and any of its evidence was last observed contradicted. */
   contradicted_evidence?: string[];
@@ -99,7 +99,9 @@ export function applyEvent(state: CaseState | undefined, event: CaseEvent): Case
       if (task.status !== from) {
         throw new InvariantError(`Task ${task_id} is ${task.status}, not ${from}`);
       }
-      if (from === to) throw new InvariantError(`Task ${task_id} is already ${to}`);
+      if (from === to && note === undefined) {
+        throw new InvariantError(`Task ${task_id} is already ${to}; add a note to record progress without changing it`);
+      }
       next.tasks = state.tasks.map((t) => {
         if (t.task_id !== task_id) return t;
         const { status_note: _previous, ...rest } = t;
@@ -161,8 +163,9 @@ export function applyEvent(state: CaseState | undefined, event: CaseEvent): Case
       const evidence = state.evidence.find((x) => x.evidence_id === evidence_id);
       if (!evidence) throw new InvariantError(`Evidence ${evidence_id} does not exist`);
       // A check of evidence that claims a call must read the object that call acted on.
+      // References are strings, but a read may take the same ID as a number, such as an issue number.
       const ref = evidence.invocation?.object_ref;
-      if (ref !== undefined && !Object.values(check.read.arguments).some((v) => v === ref)) {
+      if (ref !== undefined && !Object.values(check.read.arguments).some((v) => String(v) === ref)) {
         throw new InvariantError(
           `Evidence ${evidence_id} claims object ${ref}; the read must pass it as an argument value`,
         );
