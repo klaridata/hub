@@ -3,9 +3,9 @@ import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import {
-  CURRENT_SCHEMA_VERSION,
   EVENT_TYPES,
-  parseEventData,
+  parseStoredEventData,
+  SCHEMA_VERSIONS,
   type CaseEvent,
   type EventType,
   type NewEvent,
@@ -108,7 +108,7 @@ export class SqliteEventStore implements EventStore {
           event_id: randomUUID(),
           case_id: caseId,
           version: current + i + 1,
-          schema_version: CURRENT_SCHEMA_VERSION,
+          schema_version: SCHEMA_VERSIONS[e.type],
           recorded_at: recordedAt,
           reported_actor: reportedActor,
         } as CaseEvent;
@@ -137,18 +137,17 @@ function toEvent(row: Row): CaseEvent {
   if (!EVENT_TYPES.includes(row.type as EventType)) {
     throw new Error(`Unknown event type ${row.type} in case ${row.case_id}`);
   }
-  if (row.schema_version !== CURRENT_SCHEMA_VERSION) {
-    throw new Error(`Unsupported schema version ${row.schema_version} for ${row.type}`);
-  }
   const type = row.type as EventType;
+  // Older payloads are upcast on read, so the event carries its type's current schema version.
+  const data = parseStoredEventData(type, row.schema_version, JSON.parse(row.data));
   return {
     event_id: row.event_id,
     case_id: row.case_id,
     version: row.version,
     type,
-    schema_version: row.schema_version,
+    schema_version: SCHEMA_VERSIONS[type],
     recorded_at: row.recorded_at,
     reported_actor: row.reported_actor,
-    data: parseEventData(type, JSON.parse(row.data)),
+    data,
   } as CaseEvent;
 }

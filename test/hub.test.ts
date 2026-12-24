@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
-import { ConflictError, Hub, HubError, NotFoundError } from "../src/domain/hub.js";
+import { ConflictError, Hub, HubError, NotFoundError, type ReadOutcome } from "../src/domain/hub.js";
 import { replay } from "../src/domain/state.js";
 import { seedRoadmap } from "../src/seed/roadmap.js";
 import { SqliteEventStore } from "../src/store/sqlite.js";
@@ -149,7 +149,146 @@ describe("commands", () => {
   });
 });
 
+describe("evidence checks", () => {
+  /** A reader whose answer the test changes, as a system of record changes over time. */
+  function fakeReader() {
+    const reader = {
+      next: { ok: true, value: {} } as ReadOutcome,
+      calls: [] as unknown[],
+      read: async (tool: string, args: unknown) => {
+        reader.calls.push({ tool, args });
+        return reader.next;
+      },
+    };
+    return reader;
+  }
+  const payment = (status: string) => ({
+    ok: true as const,
+    value: { payment: { payment_id: "PMT-0001", status, amount: 1250.5, beneficiary_iban: "DE00SYNTH000000000001" } },
+  });
+  const read = { tool: "bank__get_payment", arguments: { payment_id: "PMT-0001" } };
+
+  it("flags a done task once a later read-back contradicts its evidence", async () => {
+    const reader = fakeReader();
+    const { hub, case_id } = newCase(new Hub(new SqliteEventStore(":memory:"), reader));
+    hub.addTask(case_id, { title: "Pay invoice" });
+    hub.addTask(case_id, { title: "Pay another invoice" });
+    const invocation = { tool: "bank__create_payment", object_ref: "PMT-0001", args_hash: "a".repeat(64) };
+    const evidence = { kind: "note", uri: "bank:PMT-0001", title: "Payment" } as const;
+    hub.linkEvidence(case_id, { ...evidence, target_type: "task", target_id: "T1", invocation }); // E1
+    hub.linkEvidence(case_id, { ...evidence, target_type: "task", target_id: "T1" }); // E2
+    hub.linkEvidence(case_id, { ...evidence, target_type: "task", target_id: "T2" }); // E3
+    hub.setTaskStatus(case_id, { task_id: "T1", status: "done" });
+    hub.setTaskStatus(case_id, { task_id: "T2", status: "done" });
+    const check = (evidence_id: string, status: string) =>
+      hub.checkEvidence(case_id, { evidence_id, read, predicate: { "payment.status": status } });
+
+    reader.next = payment("executed");
+    const first = await check("E1", "executed");
+    expect(first.evidence.invocation).toEqual(invocation);
+    expect(first.evidence.latest_check).toMatchObject({
+      level: "state_verified",
+      method: "read_back",
+      read,
+      result: "confirmed",
+      // Only the field the predicate names, not the amount or IBAN the read also returned.
+      observed: { "payment.status": "executed" },
+    });
+    await check("E2", "executed");
+    expect(hub.getCase(case_id).tasks.map((t) => t.contradicted_evidence)).toEqual([undefined, undefined]);
+
+    reader.next = payment("returned");
+    const second = await check("E1", "executed");
+    expect(second.evidence.latest_check).toMatchObject({ result: "contradicted", observed: { "payment.status": "returned" } });
+    // T1 is flagged for E1 only; E2's latest check still confirms, and T2's evidence was never contradicted.
+    expect(hub.getCase(case_id).tasks.map((t) => t.contradicted_evidence)).toEqual([["E1"], undefined]);
+
+    // A task that is not done is not flagged, and is flagged again when done.
+    hub.setTaskStatus(case_id, { task_id: "T1", status: "in_progress" });
+    expect(hub.getCase(case_id).tasks[0]?.contradicted_evidence).toBeUndefined();
+    hub.setTaskStatus(case_id, { task_id: "T1", status: "done" });
+    expect(hub.getCase(case_id).tasks[0]?.contradicted_evidence).toEqual(["E1"]);
+
+    // A missing field contradicts; an unreachable read records why and observes nothing.
+    await hub.checkEvidence(case_id, { evidence_id: "E3", read, predicate: { "payment.returned_on": "2027-01-06" } });
+    expect(hub.getCase(case_id).evidence[2]?.latest_check).toMatchObject({
+      result: "contradicted",
+      observed: { "payment.returned_on": null },
+    });
+    reader.next = { ok: false, reason: "connection_failed" };
+    const third = await check("E1", "executed");
+    expect(third.evidence).toMatchObject({
+      latest_check: { result: "unreachable", unreachable_reason: "connection_failed", observed: {} },
+      observed_result: "contradicted",
+    });
+    // An outage says nothing about the payment, so T1 stays flagged; T2 is now flagged for E3.
+    expect(hub.getCase(case_id).tasks.map((t) => t.contradicted_evidence)).toEqual([["E1"], ["E3"]]);
+    // A later read that confirms again clears the flag.
+    reader.next = payment("executed");
+    await check("E1", "executed");
+    expect(hub.getCase(case_id).tasks.map((t) => t.contradicted_evidence)).toEqual([undefined, ["E3"]]);
+    expect(replay(hub.getHistory(case_id))).toEqual(hub.getCase(case_id));
+  });
+
+  it("compares strictly and keeps only small scalar observations", async () => {
+    const reader = fakeReader();
+    const { hub, case_id } = newCase(new Hub(new SqliteEventStore(":memory:"), reader));
+    hub.linkEvidence(case_id, { kind: "note", uri: "x", title: "X", target_type: "case" });
+    reader.next = { ok: true, value: { amount: "1250.5", nested: { deep: true }, long: "x".repeat(201) } };
+    const { evidence } = await hub.checkEvidence(case_id, {
+      evidence_id: "E1",
+      read,
+      predicate: { amount: 1250.5, nested: true, "nested.deep": true, long: "x" },
+    });
+    expect(evidence.latest_check).toMatchObject({
+      result: "contradicted",
+      observed: { amount: "1250.5", nested: null, "nested.deep": true, long: null },
+    });
+  });
+
+  it("checks nothing without a connection or for unknown evidence", async () => {
+    const { hub, case_id } = newCase();
+    hub.linkEvidence(case_id, { kind: "note", uri: "x", title: "X", target_type: "case" });
+    await expect(hub.checkEvidence(case_id, { evidence_id: "E1", read, predicate: { a: 1 } })).rejects.toThrow(
+      /No read-only checker connection/,
+    );
+    const reader = fakeReader();
+    const withReader = new Hub(new SqliteEventStore(":memory:"), reader);
+    const other = newCase(withReader).case_id;
+    await expect(withReader.checkEvidence(other, { evidence_id: "E9", read, predicate: { a: 1 } })).rejects.toThrow(
+      NotFoundError,
+    );
+    await expect(withReader.checkEvidence(other, { evidence_id: "E9", read, predicate: {} })).rejects.toThrow();
+    expect(reader.calls).toEqual([]);
+    expect(hub.getCase(case_id).version).toBe(2);
+  });
+});
+
 describe("sqlite store", () => {
+  it("replays evidence stored at schema version 1 and stores new evidence at version 2", () => {
+    const path = tempDb();
+    const { hub, case_id } = newCase(new Hub(new SqliteEventStore(path)));
+    const db = new DatabaseSync(path);
+    const v1 = { evidence_id: "E1", kind: "url", uri: "https://example.com", title: "Old", target: { type: "case" }, assurance: "reported" };
+    db.prepare(
+      `INSERT INTO events (event_id, case_id, version, type, schema_version, recorded_at, reported_actor, data)
+       VALUES ('old-1', ?, 2, 'evidence.linked', 1, '2026-12-01T00:00:00.000Z', NULL, ?)`,
+    ).run(case_id, JSON.stringify(v1));
+    expect(hub.getCase(case_id).evidence).toMatchObject([{ evidence_id: "E1", title: "Old" }]);
+    hub.linkEvidence(case_id, { kind: "note", uri: "y", title: "New", target_type: "case" });
+    expect(db.prepare("SELECT type, schema_version FROM events ORDER BY version").all()).toEqual([
+      { type: "case.created", schema_version: 1 },
+      { type: "evidence.linked", schema_version: 1 },
+      { type: "evidence.linked", schema_version: 2 },
+    ]);
+    // A version this hub does not know yet is refused rather than misread.
+    db.prepare(
+      `INSERT INTO events (event_id, case_id, version, type, schema_version, recorded_at, reported_actor, data)
+       VALUES ('future', ?, 4, 'task.added', 2, '2026-12-01T00:00:00.000Z', NULL, '{}')`,
+    ).run(case_id);
+    expect(() => hub.getCase(case_id)).toThrow(/Unsupported schema version 2 for task.added/);
+  });
+
   it("refuses to update or delete events", () => {
     const path = tempDb();
     newCase(new Hub(new SqliteEventStore(path)));

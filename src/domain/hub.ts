@@ -1,12 +1,32 @@
 import { randomUUID } from "node:crypto";
 import {
+  checkReadSchema,
+  evaluatePredicate,
   parseEventData,
+  predicateSchema,
+  SCHEMA_VERSIONS,
   type CaseEvent,
+  type EventData,
   type EvidenceKind,
   type NewEvent,
+  type Observation,
+  type Predicate,
+  type Scalar,
   type TaskStatus,
+  type UnreachableReason,
 } from "./events.js";
-import { applyEvent, findTask, InvariantError, replay, type CaseState } from "./state.js";
+import { applyEvent, findTask, InvariantError, replay, type CaseState, type Evidence } from "./state.js";
+
+export type ReadOutcome = { ok: true; value: unknown } | { ok: false; reason: UnreachableReason };
+
+/**
+ * Port for reading an object from its system of record through a read-only
+ * connection. Resolves with the result or why there is none; throws HubError
+ * to refuse a read, such as when no connection is configured or the tool is not allowed.
+ */
+export interface EvidenceReader {
+  read(tool: string, args: Record<string, Scalar>): Promise<ReadOutcome>;
+}
 
 /** Storage port. The domain depends on this, never on a concrete database. */
 export interface EventStore {
@@ -71,7 +91,10 @@ const MAX_ATTEMPTS = 3;
  * Nothing here knows about MCP.
  */
 export class Hub {
-  constructor(private readonly store: EventStore) {}
+  constructor(
+    private readonly store: EventStore,
+    private readonly reader?: EvidenceReader,
+  ) {}
 
   listCases(): CaseSummary[] {
     return this.store.listCaseIds().map((id) => {
@@ -186,6 +209,7 @@ export class Hub {
       summary?: string;
       target_type: "case" | "task" | "decision";
       target_id?: string;
+      invocation?: { tool: string; object_ref: string; args_hash?: string };
     },
     opts: WriteOptions = {},
   ): { case: CaseState; evidence_id: string } {
@@ -202,6 +226,39 @@ export class Hub {
       return [{ type: "evidence.linked", data }];
     });
     return { case: state, evidence_id: evidenceId };
+  }
+
+  /**
+   * Reads an object back through the configured read-only connection, compares
+   * the fields the predicate names, and records the result as a check the hub
+   * performed. Keeps only the named fields of what it read.
+   */
+  async checkEvidence(
+    caseId: string,
+    input: { evidence_id: string; read: { tool: string; arguments: Record<string, Scalar> }; predicate: Predicate },
+    opts: WriteOptions = {},
+  ): Promise<{ case: CaseState; evidence: Evidence }> {
+    const read = checkReadSchema.parse(input.read);
+    const predicate = predicateSchema.parse(input.predicate);
+    if (!this.getCase(caseId).evidence.some((e) => e.evidence_id === input.evidence_id)) {
+      throw new NotFoundError(`Evidence ${input.evidence_id} not found in case ${caseId}`);
+    }
+    if (!this.reader) throw new HubError("No read-only checker connection is configured; nothing was checked");
+    const outcome = await this.reader.read(read.tool, read.arguments);
+    const observed_at = new Date().toISOString();
+    let data: EventData<"evidence.checked">;
+    const base = { evidence_id: input.evidence_id, level: "state_verified", method: "read_back", read, predicate } as const;
+    if (outcome.ok) {
+      const observed: Observation = {};
+      for (const path of Object.keys(predicate)) observed[path] = pick(outcome.value, path);
+      data = { ...base, result: evaluatePredicate(predicate, observed), observed, observed_at };
+    } else {
+      data = { ...base, result: "unreachable", observed: {}, unreachable_reason: outcome.reason, observed_at };
+    }
+    const state = this.write(caseId, opts, () => [
+      { type: "evidence.checked", data: parseEventData("evidence.checked", data) },
+    ]);
+    return { case: state, evidence: state.evidence.find((e) => e.evidence_id === input.evidence_id)! };
   }
 
   /**
@@ -245,6 +302,18 @@ function nextId(prefix: string, existing: string[]): string {
   return `${prefix}${existing.length + 1}`;
 }
 
+/** The value at a dot-separated path if it is a small scalar, otherwise null. */
+function pick(value: unknown, path: string): Scalar | null {
+  let v = value;
+  for (const key of path.split(".")) {
+    if (v === null || typeof v !== "object" || !Object.hasOwn(v, key)) return null;
+    v = (v as Record<string, unknown>)[key];
+  }
+  if (typeof v === "string") return v.length <= 200 ? v : null;
+  if (typeof v === "number") return Number.isFinite(v) ? v : null;
+  return typeof v === "boolean" ? v : null;
+}
+
 /** Folds provisional events into the state so commands obey the reducer's invariants. */
 function check(state: CaseState, events: NewEvent[]): void {
   try {
@@ -255,7 +324,7 @@ function check(state: CaseState, events: NewEvent[]): void {
           event_id: "provisional",
           case_id: state.case_id,
           version: state.version + i + 1,
-          schema_version: 1,
+          schema_version: SCHEMA_VERSIONS[e.type],
           recorded_at: s.updated_at,
           reported_actor: null,
         } as CaseEvent),

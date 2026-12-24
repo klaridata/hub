@@ -12,7 +12,8 @@
 - `src/domain/hub.ts`: commands and queries, and the `EventStore` port.
 - `src/store/sqlite.ts`: the SQLite `EventStore`.
 - `src/mcp/server.ts`: MCP tool definitions; maps tools to `Hub` calls and nothing more.
-- `src/cli.ts`: entry point (`serve`, `seed-roadmap`).
+- `src/mcp/checker.ts`: the MCP client that reads evidence back through the configured read-only server.
+- `src/cli.ts`: entry point (`serve`, `seed-roadmap`, `check-evidence`).
 - `src/seed/roadmap.ts`: the roadmap case Klaridata uses to manage itself.
 - `docs/`: architecture, security limitations, roadmap, and ADRs.
 

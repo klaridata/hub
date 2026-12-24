@@ -10,9 +10,16 @@ The server trusts whoever can start it. Any process that can run `dist/cli.js` o
 
 Events are append-only only through the hub. SQLite triggers stop accidental `UPDATE` and `DELETE` statements, but anyone with write access to the file can drop the triggers, edit rows, or replace the file. Nothing detects such changes: there is no hash chain, signature, or external anchor. The history is a convenience record, not an audit log.
 
-## Evidence is not verified
+## Evidence is not verified, except read-back checks
 
-Evidence links are references a client asserted. The hub does not fetch URLs, resolve commits, or hash documents, so a link may be wrong, unavailable, or changed since it was linked. Every link is marked `assurance: "reported"`.
+Evidence links are references a client asserted. The hub does not fetch URLs, resolve commits, or hash documents, so a link may be wrong, unavailable, or changed since it was linked. Every link is marked `assurance: "reported"`, including the `invocation` a client says it made.
+
+`check_evidence` is the exception: the hub reads the object itself through a read-only MCP connection configured on the machine and records what it saw. Its limits:
+
+- The caller chooses the read and the predicate; only the observation is the hub's own. A check is only as trustworthy as the database file and the configured server.
+- The hub calls only tools in the configuration's `read_tools`, but it cannot tell a read tool from a write tool. Keep the server itself read-only, for example with a Toolport profile whose `toolScope` lists only read tools.
+- The check stores the read's arguments and the observed values of the fields the predicate names. Keep both to object references and non-sensitive fields.
+- The configuration file can hold credentials in `env`. The hub never records it, but protect it like any credential file.
 
 ## Data is stored in plain text
 
@@ -24,7 +31,7 @@ Everything a tool returns goes to the AI client and its model provider. Do not p
 
 ## Not implemented
 
-Credential management, connectors to external systems, remote transports, access control, rate limiting, and data retention are out of scope for milestone 1. The [roadmap](roadmap.md) lists the milestones that address attribution, tamper evidence, verified evidence, credentials, and remote access.
+Credential management, connectors to external systems beyond the read-only checker connection, remote transports, access control, rate limiting, and data retention are out of scope for milestone 1. The [roadmap](roadmap.md) lists the milestones that address attribution, tamper evidence, verified evidence, credentials, and remote access.
 
 ## Reporting a problem
 

@@ -28,11 +28,13 @@ Each event has an envelope and a typed payload:
 | `event_id` | Random UUID. |
 | `case_id` | The case the event belongs to. |
 | `version` | 1-based position in the case's log. Unique per case. |
-| `type` | `case.created`, `task.added`, `task.status_changed`, `decision.recorded`, or `evidence.linked`. |
-| `schema_version` | Payload schema version, currently 1. |
+| `type` | `case.created`, `task.added`, `task.status_changed`, `decision.recorded`, `evidence.linked`, or `evidence.checked`. |
+| `schema_version` | Payload schema version of its type. `evidence.linked` is at 2; every other type is at 1. |
 | `recorded_at` | Server time when stored. Never decreases within a case. |
 | `reported_actor` | Free-text name the client supplied. Not authenticated. |
 | `data` | Payload, validated by the type's Zod schema on write and on read. |
+
+Each type has its own current schema version. The store writes new events at that version and upcasts older payloads on read, so a stored `evidence.linked` at version 1 replays as version 2. It refuses versions newer than it knows.
 
 There is no table of cases or tasks. `replay(events)` folds events through `applyEvent`, a pure function, to produce the case state. Because IDs and timestamps are inside the events, replaying the same events always gives the same state.
 
@@ -58,6 +60,12 @@ Replaying a whole case on every call is linear in its event count. That is fine 
 ## Reported information is labeled as such
 
 The hub records what clients tell it without checking it. Every event carries the actor name the client reported, and every evidence link has `assurance: "reported"`. A later verifier can add verified evidence alongside, without rewriting history. See [ADR 0004](adr/0004-reported-vs-verified.md).
+
+## The hub checks evidence by reading it back
+
+`check_evidence` is the one command that leaves the hub ([ADR 0006](adr/0006-checked-evidence.md)). `Hub.checkEvidence` calls the `EvidenceReader` port; `src/mcp/checker.ts` implements it by starting the configured read-only MCP server over stdio, calling one allowlisted tool, and closing the connection. The command keeps only the fields the predicate names, compares them, and appends an `evidence.checked` event. The read happens in the command, before the append; the reducer only folds the recorded observation and checks that its result follows from the predicate.
+
+The reducer shows each evidence item's latest check and the result of the latest check that reached the system, and flags a `done` task whose evidence was last observed contradicted. An `unreachable` check is recorded but neither raises nor clears that flag.
 
 ## Git stays authoritative for code and specifications
 
