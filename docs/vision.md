@@ -10,6 +10,18 @@ Klaridata prioritizes integration over implementation, federation over duplicati
 
 Its purpose is to make existing tools work better together, not to become another tool that users must manage.
 
+## Earned opinions and minimalism
+
+Klaridata maintains a broad vision but a deliberately narrow implementation.
+
+It does not attempt to support every possible tool, infrastructure configuration or operational pattern. Instead, it evolves through practical experimentation, integrating existing open-source solutions wherever possible.
+
+Architectural opinions must be earned through demonstrated operational needs. New abstractions must reduce complexity rather than merely accommodate hypothetical flexibility.
+
+Prefer proven conventions, reproducible configurations and portable skills before introducing new software.
+
+The core should grow more slowly than the ecosystem around it.
+
 ## What this means today
 
 The hub is an early local prototype, and much of the vision does not exist yet.
