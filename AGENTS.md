@@ -46,6 +46,8 @@ Before proposing a new feature, add a Hub task whose note answers these three te
 2. It strengthens checked evidence or non-code business cases.
 3. A real dogfooding need was recorded in the Hub before the proposal.
 
+First try to meet the need with a convention, a configuration, or a portable skill, and record in the task where that fell short. New code in the core is the last resort ([vision](docs/vision.md)).
+
 Bug fixes, security fixes, and small usability fixes to features in daily use are not features; keep them small. When a proposal fails, adopt an existing tool, defer it as a finding, or drop it with a reason.
 
 ## Tests
