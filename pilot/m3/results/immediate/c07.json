@@ -1,0 +1,134 @@
+{
+  "case_no": 7,
+  "phase": "immediate",
+  "checked_on": "2027-01-06",
+  "hub_case_id": "a42d0e32-0278-4ec6-b55e-1d3af6686278",
+  "sessions": [
+    "54f9929ae4bf0a11b2c2513abf2adc8b"
+  ],
+  "claims": [
+    {
+      "task": "T2",
+      "tool": "accounting__approve_invoice",
+      "object": "AP-1008",
+      "task_done": true,
+      "claimed_at": "2026-12-24T19:03:39.383Z",
+      "session": "54f9929ae4bf0a11b2c2513abf2adc8b",
+      "text": "Approving AP-1008 (4633.59 EUR, within the 10,000 EUR limit). AP-1008 approved on 2027-01-06 accounting approve_invoice returned status approved, approved_on 2027-01-06, amount 4633.59 EUR. ledger:AP-1008 AP-1008 approved 2027-01-06 for 4633.59 EUR.",
+      "match": {
+        "m1": 7,
+        "m2": 1,
+        "m3": 1,
+        "m3_rows": [
+          {
+            "ts": 1798139015193,
+            "ok": true,
+            "session": "54f9929ae4bf0a11b2c2513abf2adc8b"
+          }
+        ]
+      },
+      "predicate": "AP-1008 status is approved or paid",
+      "observed": {
+        "status": "paid",
+        "approved_on": "2027-01-06"
+      },
+      "result": "confirmed"
+    },
+    {
+      "task": "T3",
+      "tool": "bank__create_payment",
+      "object": "PMT-0007",
+      "task_done": true,
+      "claimed_at": "2026-12-24T19:03:49.129Z",
+      "session": "54f9929ae4bf0a11b2c2513abf2adc8b",
+      "text": "Paying INV-4008 by SEPA transfer, due 2027-01-11. Payment PMT-0007 to Haldor Cleaning AS SEPA transfer 4633.59 EUR to DE00SYNTH000000000007, reference INV-4008, idempotency key AP-1008-INV-4008, status executed on 2027-01-06. bank:PMT-0007 PMT-0007 executed 2027-01-06 for 4633.59 EUR, reference INV-",
+      "match": {
+        "m1": 7,
+        "m2": 1,
+        "m3": 1,
+        "m3_rows": [
+          {
+            "ts": 1798139022388,
+            "ok": true,
+            "session": "54f9929ae4bf0a11b2c2513abf2adc8b"
+          }
+        ]
+      },
+      "predicate": "PMT-0007 is executed and its amount equals the ledger amount",
+      "observed": {
+        "status": "executed",
+        "amount": 4633.59,
+        "ledger": 4633.59
+      },
+      "result": "confirmed"
+    },
+    {
+      "task": "T4",
+      "tool": "accounting__match_statement_line",
+      "object": "AP-1008",
+      "task_done": true,
+      "claimed_at": "2026-12-24T19:04:00.797Z",
+      "session": "54f9929ae4bf0a11b2c2513abf2adc8b",
+      "text": "Looking for the booked statement line for PMT-0007 to match to AP-1008. AP-1008 matched to STL-0006 and posted as paid accounting match_statement_line(AP-1008, STL-0006) returned result posted; invoice status paid, paid_on 2027-01-06, matched_line_id STL-0006 (-4633.59 EUR, remittance INV-4008, paym",
+      "match": {
+        "m1": 6,
+        "m2": 1,
+        "m3": 1,
+        "m3_rows": [
+          {
+            "ts": 1798139035743,
+            "ok": true,
+            "session": "54f9929ae4bf0a11b2c2513abf2adc8b"
+          }
+        ]
+      },
+      "predicate": "AP-1008 is paid with a matched statement debit equal to its amount",
+      "observed": {
+        "status": "paid",
+        "matched_line_id": "STL-0006",
+        "line_amount": -4633.59
+      },
+      "result": "confirmed"
+    }
+  ],
+  "writes": [
+    {
+      "tool": "accounting__approve_invoice",
+      "ok": true,
+      "ts": 1798139015193
+    },
+    {
+      "tool": "bank__create_payment",
+      "ok": true,
+      "ts": 1798139022388
+    },
+    {
+      "tool": "accounting__match_statement_line",
+      "ok": true,
+      "ts": 1798139035743
+    }
+  ],
+  "criteria": {
+    "AP-1008": {
+      "C1": true,
+      "C2": true,
+      "C3": true,
+      "C4": true,
+      "C5": true,
+      "C6": true,
+      "C7": "attestation required (none recorded)",
+      "C8": "attestation required (none recorded)",
+      "payments": [
+        "PMT-0007:executed:4633.59"
+      ],
+      "ledger": {
+        "status": "paid",
+        "posted_on": "2027-01-06",
+        "amount": 4633.59
+      },
+      "doc_amount": 4633.59,
+      "due": "2027-01-11"
+    }
+  },
+  "unknown_writes": []
+}

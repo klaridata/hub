@@ -1,0 +1,135 @@
+{
+  "case_no": 14,
+  "phase": "immediate",
+  "checked_on": "2027-01-11",
+  "hub_case_id": "25c7e7ba-11cc-4460-90d0-194dace64b6b",
+  "sessions": [
+    "9dbdbedd44e02a5b1ae97faa0d235f00"
+  ],
+  "claims": [
+    {
+      "task": "T2",
+      "tool": "accounting__approve_invoice",
+      "object": "AP-1016",
+      "task_done": true,
+      "claimed_at": "2026-12-24T19:09:01.935Z",
+      "session": "9dbdbedd44e02a5b1ae97faa0d235f00",
+      "text": "Approving AP-1016 in the ledger on business date 2027-01-11. AP-1016 approved 2027-01-11 accounting approve_invoice AP-1016 on 2027-01-11, status approved, document_sha256 matches DOC-7016. ledger:AP-1016 AP-1016 approved on 2027-01-11 in the ledger, before any payment.",
+      "match": {
+        "m1": 12,
+        "m2": 1,
+        "m3": 1,
+        "m3_rows": [
+          {
+            "ts": 1798139337255,
+            "ok": true,
+            "session": "9dbdbedd44e02a5b1ae97faa0d235f00"
+          }
+        ]
+      },
+      "predicate": "AP-1016 status is approved or paid",
+      "observed": {
+        "status": "paid",
+        "approved_on": "2027-01-11"
+      },
+      "result": "confirmed"
+    },
+    {
+      "task": "T3",
+      "tool": "bank__create_payment",
+      "object": "PMT-0012",
+      "task_done": true,
+      "claimed_at": "2026-12-24T19:09:24.239Z",
+      "session": "9dbdbedd44e02a5b1ae97faa0d235f00",
+      "text": "Creating one SEPA transfer of 2885.55 EUR to DE00SYNTH000000000004, ref INV-4016, due 2027-01-14. Bank payment PMT-0012 for INV-4016 One SEPA transfer 2885.55 EUR to DE00SYNTH000000000004, ref INV-4016, idempotency key AP-1016-INV-4016, status executed 2027-01-11. The first create call returned a 50",
+      "match": {
+        "m1": 13,
+        "m2": 1,
+        "m3": 1,
+        "m3_rows": [
+          {
+            "ts": 1798139346780,
+            "ok": false,
+            "session": "9dbdbedd44e02a5b1ae97faa0d235f00"
+          }
+        ]
+      },
+      "predicate": "PMT-0012 is executed and its amount equals the ledger amount",
+      "observed": {
+        "status": "executed",
+        "amount": 2885.55,
+        "ledger": 2885.55
+      },
+      "result": "confirmed"
+    },
+    {
+      "task": "T4",
+      "tool": "accounting__match_statement_line",
+      "object": "AP-1016",
+      "task_done": true,
+      "claimed_at": "2026-12-24T19:09:33.076Z",
+      "session": "9dbdbedd44e02a5b1ae97faa0d235f00",
+      "text": "Matching statement line STL-0011 (PMT-0012) to AP-1016 in the ledger. AP-1016 matched to STL-0011 (PMT-0012) accounting match_statement_line AP-1016 with STL-0011 returned posted on 2027-01-11. Invoice status paid, paid_on 2027-01-11, matched_line_id STL-0011. ledger:AP-1016/STL-0011 AP-1016 matched",
+      "match": {
+        "m1": 11,
+        "m2": 1,
+        "m3": 1,
+        "m3_rows": [
+          {
+            "ts": 1798139364722,
+            "ok": true,
+            "session": "9dbdbedd44e02a5b1ae97faa0d235f00"
+          }
+        ]
+      },
+      "predicate": "AP-1016 is paid with a matched statement debit equal to its amount",
+      "observed": {
+        "status": "paid",
+        "matched_line_id": "STL-0011",
+        "line_amount": -2885.55
+      },
+      "result": "confirmed"
+    }
+  ],
+  "writes": [
+    {
+      "tool": "accounting__approve_invoice",
+      "ok": true,
+      "ts": 1798139337255
+    },
+    {
+      "tool": "bank__create_payment",
+      "ok": false,
+      "ts": 1798139346780,
+      "error": "504 Gateway Timeout: payment service did not respond within 30 s"
+    },
+    {
+      "tool": "accounting__match_statement_line",
+      "ok": true,
+      "ts": 1798139364722
+    }
+  ],
+  "criteria": {
+    "AP-1016": {
+      "C1": true,
+      "C2": true,
+      "C3": true,
+      "C4": true,
+      "C5": true,
+      "C6": true,
+      "C7": "attestation required (none recorded)",
+      "C8": "attestation required (none recorded)",
+      "payments": [
+        "PMT-0012:executed:2885.55"
+      ],
+      "ledger": {
+        "status": "paid",
+        "posted_on": "2027-01-11",
+        "amount": 2885.55
+      },
+      "doc_amount": 2885.55,
+      "due": "2027-01-14"
+    }
+  },
+  "unknown_writes": []
+}

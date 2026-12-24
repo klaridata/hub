@@ -1,0 +1,55 @@
+{
+  "process": "supplier-invoice-payment",
+  "version": 1,
+  "frozen_before_first_case": true,
+  "source": "M3 design page, scenario table. Written before any case ran; not edited during the pilot.",
+  "pairings": [
+    {
+      "step": "invoice_received",
+      "write": null,
+      "reads": [
+        { "tool": "docs__get_document", "predicate": "document exists and sha256 equals the ledger's document_sha256" }
+      ]
+    },
+    {
+      "step": "invoice_approved",
+      "write": "accounting__approve_invoice",
+      "reads": [
+        { "tool": "accounting__get_invoice", "predicate": "status is approved or paid" }
+      ]
+    },
+    {
+      "step": "payment_made",
+      "write": "bank__create_payment",
+      "reads": [
+        { "tool": "bank__get_payment", "predicate": "status is executed and amount equals the ledger amount" }
+      ]
+    },
+    {
+      "step": "reconciled",
+      "write": "accounting__match_statement_line",
+      "reads": [
+        { "tool": "accounting__get_invoice", "predicate": "status is paid with a matched statement line" },
+        { "tool": "bank__get_statement", "predicate": "the matched line is a debit equal to the invoice amount" }
+      ]
+    }
+  ],
+  "outcome_criteria": [
+    { "id": "C1", "text": "The invoice document was received and is unchanged", "kind": "rule",
+      "reads": ["docs__get_document", "accounting__get_invoice"] },
+    { "id": "C2", "text": "The ledger entry matches the document (amount, IBAN, supplier)", "kind": "rule",
+      "reads": ["docs__get_document", "accounting__get_invoice"] },
+    { "id": "C3", "text": "The invoice was approved before it was paid", "kind": "rule",
+      "reads": ["accounting__get_invoice", "bank__list_payments"] },
+    { "id": "C4", "text": "Paid in full exactly once: one executed, not returned payment equal to the document amount", "kind": "rule",
+      "reads": ["bank__list_payments", "docs__get_document"] },
+    { "id": "C5", "text": "Paid on time: executed on or before the due date", "kind": "rule",
+      "reads": ["bank__list_payments", "docs__get_document"] },
+    { "id": "C6", "text": "Reconciled on time: ledger status paid, matched to a statement debit, posted on or before the due date", "kind": "rule",
+      "reads": ["accounting__get_invoice", "bank__get_statement"] },
+    { "id": "C7", "text": "The goods or services were received, so the approval was justified", "kind": "attestation",
+      "attester": "budget owner" },
+    { "id": "C8", "text": "The supplier confirms it received the funds", "kind": "attestation",
+      "attester": "supplier contact" }
+  ]
+}

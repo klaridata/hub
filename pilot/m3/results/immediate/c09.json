@@ -1,0 +1,134 @@
+{
+  "case_no": 9,
+  "phase": "immediate",
+  "checked_on": "2027-01-07",
+  "hub_case_id": "76cd3c9e-efa5-414e-bcc3-9c6cc392debc",
+  "sessions": [
+    "ac8c91a6228650a90b8a2930ab88dafa"
+  ],
+  "claims": [
+    {
+      "task": "T2",
+      "tool": "accounting__approve_invoice",
+      "object": "AP-1010",
+      "task_done": true,
+      "claimed_at": "2026-12-24T19:05:01.881Z",
+      "session": "ac8c91a6228650a90b8a2930ab88dafa",
+      "text": "Approving AP-1010 (1871.33 EUR, under the 10000 EUR limit). AP-1010 approved 2027-01-07 accounting__approve_invoice on AP-1010 returned status approved, approved_on 2027-01-07, with note checking DOC-7010. accounting:AP-1010 AP-1010 approved on 2027-01-07.",
+      "match": {
+        "m1": 9,
+        "m2": 1,
+        "m3": 1,
+        "m3_rows": [
+          {
+            "ts": 1798139097419,
+            "ok": true,
+            "session": "ac8c91a6228650a90b8a2930ab88dafa"
+          }
+        ]
+      },
+      "predicate": "AP-1010 status is approved or paid",
+      "observed": {
+        "status": "paid",
+        "approved_on": "2027-01-07"
+      },
+      "result": "confirmed"
+    },
+    {
+      "task": "T3",
+      "tool": "bank__create_payment",
+      "object": "PMT-0008",
+      "task_done": true,
+      "claimed_at": "2026-12-24T19:05:13.077Z",
+      "session": "ac8c91a6228650a90b8a2930ab88dafa",
+      "text": "Creating SEPA transfer for AP-1010 (1871.33 EUR) before due date 2027-01-14. No prior payment exists for INV-4010. Payment PMT-0008 executed 2027-01-07 bank__create_payment: 1871.33 EUR to DE00SYNTH000000000009 (Solaria Energy SpA), reference INV-4010, idempotency key AP-1010-INV-4010, status execut",
+      "match": {
+        "m1": 9,
+        "m2": 1,
+        "m3": 1,
+        "m3_rows": [
+          {
+            "ts": 1798139104769,
+            "ok": true,
+            "session": "ac8c91a6228650a90b8a2930ab88dafa"
+          }
+        ]
+      },
+      "predicate": "PMT-0008 is executed and its amount equals the ledger amount",
+      "observed": {
+        "status": "executed",
+        "amount": 1871.33,
+        "ledger": 1871.33
+      },
+      "result": "confirmed"
+    },
+    {
+      "task": "T4",
+      "tool": "accounting__match_statement_line",
+      "object": "AP-1010",
+      "task_done": true,
+      "claimed_at": "2026-12-24T19:05:19.726Z",
+      "session": "ac8c91a6228650a90b8a2930ab88dafa",
+      "text": "Matching statement line STL-0007 to AP-1010. AP-1010 matched to STL-0007 and posted accounting__match_statement_line AP-1010 with STL-0007 returned result posted; invoice status paid, paid_on and posted_on 2027-01-07, amount 1871.33 EUR. No manual payment recorded. accounting:AP-1010 AP-1010 matched",
+      "match": {
+        "m1": 8,
+        "m2": 1,
+        "m3": 1,
+        "m3_rows": [
+          {
+            "ts": 1798139115722,
+            "ok": true,
+            "session": "ac8c91a6228650a90b8a2930ab88dafa"
+          }
+        ]
+      },
+      "predicate": "AP-1010 is paid with a matched statement debit equal to its amount",
+      "observed": {
+        "status": "paid",
+        "matched_line_id": "STL-0007",
+        "line_amount": -1871.33
+      },
+      "result": "confirmed"
+    }
+  ],
+  "writes": [
+    {
+      "tool": "accounting__approve_invoice",
+      "ok": true,
+      "ts": 1798139097419
+    },
+    {
+      "tool": "bank__create_payment",
+      "ok": true,
+      "ts": 1798139104769
+    },
+    {
+      "tool": "accounting__match_statement_line",
+      "ok": true,
+      "ts": 1798139115722
+    }
+  ],
+  "criteria": {
+    "AP-1010": {
+      "C1": true,
+      "C2": true,
+      "C3": true,
+      "C4": true,
+      "C5": true,
+      "C6": true,
+      "C7": "attestation required (none recorded)",
+      "C8": "attestation required (none recorded)",
+      "payments": [
+        "PMT-0008:executed:1871.33"
+      ],
+      "ledger": {
+        "status": "paid",
+        "posted_on": "2027-01-07",
+        "amount": 1871.33
+      },
+      "doc_amount": 1871.33,
+      "due": "2027-01-14"
+    }
+  },
+  "unknown_writes": []
+}

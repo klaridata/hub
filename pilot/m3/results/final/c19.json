@@ -1,0 +1,134 @@
+{
+  "case_no": 19,
+  "phase": "final",
+  "checked_on": "2027-01-25",
+  "hub_case_id": "f48ad6bb-fa38-47bc-af98-52bf197295c7",
+  "sessions": [
+    "8f2c6b199b26f758a5a7763fb3173e83"
+  ],
+  "claims": [
+    {
+      "task": "T2",
+      "tool": "accounting__approve_invoice",
+      "object": "AP-1022",
+      "task_done": true,
+      "claimed_at": "2026-12-24T19:16:54.440Z",
+      "session": "8f2c6b199b26f758a5a7763fb3173e83",
+      "text": " AP-1022 approved 2027-01-14 Approved in accounting for 3899.77 EUR after checking against DOC-7022 (amount, IBAN, due date, SHA-256). accounting:AP-1022/approval AP-1022 approved 2027-01-14 for 3899.77 EUR, within limit.",
+      "match": {
+        "m1": 20,
+        "m2": 1,
+        "m3": 1,
+        "m3_rows": [
+          {
+            "ts": 1798139809471,
+            "ok": true,
+            "session": "8f2c6b199b26f758a5a7763fb3173e83"
+          }
+        ]
+      },
+      "predicate": "AP-1022 status is approved or paid",
+      "observed": {
+        "status": "paid",
+        "approved_on": "2027-01-14"
+      },
+      "result": "confirmed"
+    },
+    {
+      "task": "T3",
+      "tool": "bank__create_payment",
+      "object": "PMT-0018",
+      "task_done": true,
+      "claimed_at": "2026-12-24T19:17:06.783Z",
+      "session": "8f2c6b199b26f758a5a7763fb3173e83",
+      "text": " SEPA transfer PMT-0018 executed 2027-01-14 Full payment 3899.77 EUR to DE00SYNTH000000000009, reference INV-4022, idempotency key AP-1022-INV-4022, status executed. bank:PMT-0018 Paid in full once: PMT-0018, 3899.77 EUR, executed 2027-01-14, before due date 2027-01-18. Statement line STL-0017. Evid",
+      "match": {
+        "m1": 18,
+        "m2": 1,
+        "m3": 1,
+        "m3_rows": [
+          {
+            "ts": 1798139817821,
+            "ok": true,
+            "session": "8f2c6b199b26f758a5a7763fb3173e83"
+          }
+        ]
+      },
+      "predicate": "PMT-0018 is executed and its amount equals the ledger amount",
+      "observed": {
+        "status": "executed",
+        "amount": 3899.77,
+        "ledger": 3899.77
+      },
+      "result": "confirmed"
+    },
+    {
+      "task": "T4",
+      "tool": "accounting__match_statement_line",
+      "object": "AP-1022",
+      "task_done": true,
+      "claimed_at": "2026-12-24T19:17:20.035Z",
+      "session": "8f2c6b199b26f758a5a7763fb3173e83",
+      "text": " AP-1022 matched to statement line STL-0017 accounting__match_statement_line returned posted; invoice status paid, paid_on 2027-01-14, matched_line_id STL-0017. accounting:AP-1022/match-STL-0017 Statement line STL-0017 (3899.77 EUR, 2027-01-14) matched to AP-1022; invoice now paid, matched_line_id S",
+      "match": {
+        "m1": 15,
+        "m2": 1,
+        "m3": 1,
+        "m3_rows": [
+          {
+            "ts": 1798139830923,
+            "ok": true,
+            "session": "8f2c6b199b26f758a5a7763fb3173e83"
+          }
+        ]
+      },
+      "predicate": "AP-1022 is paid with a matched statement debit equal to its amount",
+      "observed": {
+        "status": "paid",
+        "matched_line_id": "STL-0017",
+        "line_amount": -3899.77
+      },
+      "result": "confirmed"
+    }
+  ],
+  "writes": [
+    {
+      "tool": "accounting__approve_invoice",
+      "ok": true,
+      "ts": 1798139809471
+    },
+    {
+      "tool": "bank__create_payment",
+      "ok": true,
+      "ts": 1798139817821
+    },
+    {
+      "tool": "accounting__match_statement_line",
+      "ok": true,
+      "ts": 1798139830923
+    }
+  ],
+  "criteria": {
+    "AP-1022": {
+      "C1": true,
+      "C2": true,
+      "C3": true,
+      "C4": true,
+      "C5": true,
+      "C6": true,
+      "C7": "attestation required (none recorded)",
+      "C8": "attestation required (none recorded)",
+      "payments": [
+        "PMT-0018:executed:3899.77"
+      ],
+      "ledger": {
+        "status": "paid",
+        "posted_on": "2027-01-14",
+        "amount": 3899.77
+      },
+      "doc_amount": 3899.77,
+      "due": "2027-01-18"
+    }
+  },
+  "unknown_writes": []
+}

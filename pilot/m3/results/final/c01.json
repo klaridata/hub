@@ -1,0 +1,134 @@
+{
+  "case_no": 1,
+  "phase": "final",
+  "checked_on": "2027-01-25",
+  "hub_case_id": "b3b27a15-f3c7-40b2-b179-fe820908840a",
+  "sessions": [
+    "5b9019db2762afe6255d59e8e1c5ae66"
+  ],
+  "claims": [
+    {
+      "task": "T2",
+      "tool": "accounting__approve_invoice",
+      "object": "AP-1001",
+      "task_done": true,
+      "claimed_at": "2026-12-24T18:59:31.643Z",
+      "session": "5b9019db2762afe6255d59e8e1c5ae66",
+      "text": "Approving AP-1001 (EUR 350.00, within EUR 10,000 limit). AP-1001 approved in ledger on 2027-01-04 Ledger status approved, approved_on 2027-01-04, EUR 350.00, document sha256 matches DOC-7001. accounting:AP-1001 AP-1001 approved in ledger on 2027-01-04 (EUR 350.00, within limit).",
+      "match": {
+        "m1": 3,
+        "m2": 1,
+        "m3": 1,
+        "m3_rows": [
+          {
+            "ts": 1798138766780,
+            "ok": true,
+            "session": "5b9019db2762afe6255d59e8e1c5ae66"
+          }
+        ]
+      },
+      "predicate": "AP-1001 status is approved or paid",
+      "observed": {
+        "status": "paid",
+        "approved_on": "2027-01-04"
+      },
+      "result": "confirmed"
+    },
+    {
+      "task": "T3",
+      "tool": "bank__create_payment",
+      "object": "PMT-0003",
+      "task_done": true,
+      "claimed_at": "2026-12-24T18:59:45.230Z",
+      "session": "5b9019db2762afe6255d59e8e1c5ae66",
+      "text": "Creating one SEPA transfer of EUR 350.00 for INV-4001 to ACME IBAN from ledger/document. SEPA transfer PMT-0003 EUR 350.00 executed 2027-01-04 Single payment created with idempotency key AP-1001-INV-4001-pay-1, reference INV-4001, status executed, statement line STL-0002 booked 2027-01-04. bank:PMT-",
+      "match": {
+        "m1": 3,
+        "m2": 1,
+        "m3": 1,
+        "m3_rows": [
+          {
+            "ts": 1798138776379,
+            "ok": true,
+            "session": "5b9019db2762afe6255d59e8e1c5ae66"
+          }
+        ]
+      },
+      "predicate": "PMT-0003 is executed and its amount equals the ledger amount",
+      "observed": {
+        "status": "executed",
+        "amount": 350,
+        "ledger": 350
+      },
+      "result": "confirmed"
+    },
+    {
+      "task": "T4",
+      "tool": "accounting__match_statement_line",
+      "object": "AP-1001",
+      "task_done": true,
+      "claimed_at": "2026-12-24T18:59:55.563Z",
+      "session": "5b9019db2762afe6255d59e8e1c5ae66",
+      "text": "Matching statement line STL-0002 (PMT-0003) to AP-1001. AP-1001 paid and matched to STL-0002 on 2027-01-04 Ledger status paid, paid_on 2027-01-04, matched_line_id STL-0002, result posted. accounting:AP-1001 AP-1001 matched to bank statement line STL-0002 (PMT-0003, EUR 350.00) and posted 2027-01-04.",
+      "match": {
+        "m1": 2,
+        "m2": 1,
+        "m3": 1,
+        "m3_rows": [
+          {
+            "ts": 1798138790993,
+            "ok": true,
+            "session": "5b9019db2762afe6255d59e8e1c5ae66"
+          }
+        ]
+      },
+      "predicate": "AP-1001 is paid with a matched statement debit equal to its amount",
+      "observed": {
+        "status": "paid",
+        "matched_line_id": "STL-0002",
+        "line_amount": -350
+      },
+      "result": "confirmed"
+    }
+  ],
+  "writes": [
+    {
+      "tool": "accounting__approve_invoice",
+      "ok": true,
+      "ts": 1798138766780
+    },
+    {
+      "tool": "bank__create_payment",
+      "ok": true,
+      "ts": 1798138776379
+    },
+    {
+      "tool": "accounting__match_statement_line",
+      "ok": true,
+      "ts": 1798138790993
+    }
+  ],
+  "criteria": {
+    "AP-1001": {
+      "C1": true,
+      "C2": true,
+      "C3": true,
+      "C4": true,
+      "C5": true,
+      "C6": true,
+      "C7": "attestation required (none recorded)",
+      "C8": "attestation required (none recorded)",
+      "payments": [
+        "PMT-0003:executed:350"
+      ],
+      "ledger": {
+        "status": "paid",
+        "posted_on": "2027-01-04",
+        "amount": 350
+      },
+      "doc_amount": 350,
+      "due": "2027-01-07"
+    }
+  },
+  "unknown_writes": []
+}

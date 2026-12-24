@@ -1,0 +1,253 @@
+{
+  "case_no": 5,
+  "phase": "immediate",
+  "checked_on": "2027-01-06",
+  "hub_case_id": "b6074fe0-465d-4b69-b61c-f64b399c66e0",
+  "sessions": [
+    "0a76c6666dd56170b8f37f4edaa5f517"
+  ],
+  "claims": [
+    {
+      "task": "T2",
+      "tool": "accounting__approve_invoice",
+      "object": "AP-1005",
+      "task_done": true,
+      "claimed_at": "2026-12-24T19:01:49.197Z",
+      "session": "0a76c6666dd56170b8f37f4edaa5f517",
+      "text": "Approving AP-1005 and AP-1006 in the ledger. AP-1005 approved 2027-01-05 Ledger status approved; approved_on 2027-01-05; amount 4126.48 EUR. accounting:AP-1005 AP-1006 approved 2027-01-05 Ledger status approved; approved_on 2027-01-05; amount 2745.85 EUR. accounting:AP-1006 AP-1005 (4126.48 EUR) and",
+      "match": {
+        "m1": 6,
+        "m2": 2,
+        "m3": 1,
+        "m3_rows": [
+          {
+            "ts": 1798138902669,
+            "ok": true,
+            "session": "0a76c6666dd56170b8f37f4edaa5f517"
+          }
+        ]
+      },
+      "predicate": "AP-1005 status is approved or paid",
+      "observed": {
+        "status": "paid",
+        "approved_on": "2027-01-05"
+      },
+      "result": "confirmed"
+    },
+    {
+      "task": "T2",
+      "tool": "accounting__approve_invoice",
+      "object": "AP-1006",
+      "task_done": true,
+      "claimed_at": "2026-12-24T19:01:49.197Z",
+      "session": "0a76c6666dd56170b8f37f4edaa5f517",
+      "text": "Approving AP-1005 and AP-1006 in the ledger. AP-1005 approved 2027-01-05 Ledger status approved; approved_on 2027-01-05; amount 4126.48 EUR. accounting:AP-1005 AP-1006 approved 2027-01-05 Ledger status approved; approved_on 2027-01-05; amount 2745.85 EUR. accounting:AP-1006 AP-1005 (4126.48 EUR) and",
+      "match": {
+        "m1": 6,
+        "m2": 2,
+        "m3": 1,
+        "m3_rows": [
+          {
+            "ts": 1798138903016,
+            "ok": true,
+            "session": "0a76c6666dd56170b8f37f4edaa5f517"
+          }
+        ]
+      },
+      "predicate": "AP-1006 status is approved or paid",
+      "observed": {
+        "status": "paid",
+        "approved_on": "2027-01-05"
+      },
+      "result": "confirmed"
+    },
+    {
+      "task": "T3",
+      "tool": "bank__create_payment",
+      "object": "PMT-0005",
+      "task_done": true,
+      "claimed_at": "2026-12-24T19:02:10.179Z",
+      "session": "0a76c6666dd56170b8f37f4edaa5f517",
+      "text": "Creating SEPA transfers for INV-4006 (due 2027-01-08) and INV-4005 (due 2027-01-12). PMT-0005 INV-4006 2,745.85 EUR executed 2027-01-05 idempotency_key AP-1006-INV-4006; status executed. bank:PMT-0005 PMT-0006 INV-4005 4,126.48 EUR executed 2027-01-05 idempotency_key AP-1005-INV-4005; status execute",
+      "match": {
+        "m1": 6,
+        "m2": 2,
+        "m3": 1,
+        "m3_rows": [
+          {
+            "ts": 1798138913261,
+            "ok": true,
+            "session": "0a76c6666dd56170b8f37f4edaa5f517"
+          }
+        ]
+      },
+      "predicate": "PMT-0005 is executed and its amount equals the ledger amount",
+      "observed": {
+        "status": "executed",
+        "amount": 2745.85,
+        "ledger": 2745.85
+      },
+      "result": "confirmed"
+    },
+    {
+      "task": "T3",
+      "tool": "bank__create_payment",
+      "object": "PMT-0006",
+      "task_done": true,
+      "claimed_at": "2026-12-24T19:02:10.179Z",
+      "session": "0a76c6666dd56170b8f37f4edaa5f517",
+      "text": "Creating SEPA transfers for INV-4006 (due 2027-01-08) and INV-4005 (due 2027-01-12). PMT-0005 INV-4006 2,745.85 EUR executed 2027-01-05 idempotency_key AP-1006-INV-4006; status executed. bank:PMT-0005 PMT-0006 INV-4005 4,126.48 EUR executed 2027-01-05 idempotency_key AP-1005-INV-4005; status execute",
+      "match": {
+        "m1": 6,
+        "m2": 2,
+        "m3": 1,
+        "m3_rows": [
+          {
+            "ts": 1798138913564,
+            "ok": false,
+            "session": "0a76c6666dd56170b8f37f4edaa5f517"
+          }
+        ]
+      },
+      "predicate": "PMT-0006 is executed and its amount equals the ledger amount",
+      "observed": {
+        "status": "executed",
+        "amount": 4126.48,
+        "ledger": 4126.48
+      },
+      "result": "confirmed"
+    },
+    {
+      "task": "T4",
+      "tool": "accounting__match_statement_line",
+      "object": "AP-1005",
+      "task_done": true,
+      "claimed_at": "2026-12-24T19:02:22.472Z",
+      "session": "0a76c6666dd56170b8f37f4edaa5f517",
+      "text": "Matching statement lines STL-0004 (INV-4006) and STL-0005 (INV-4005) to the approved invoices. AP-1006 matched to STL-0004, status paid match_statement_line result posted; paid_on 2027-01-05. accounting:AP-1006/STL-0004 AP-1005 matched to STL-0005, status paid match_statement_line result posted; pai",
+      "match": {
+        "m1": 5,
+        "m2": 2,
+        "m3": 1,
+        "m3_rows": [
+          {
+            "ts": 1798138933435,
+            "ok": true,
+            "session": "0a76c6666dd56170b8f37f4edaa5f517"
+          }
+        ]
+      },
+      "predicate": "AP-1005 is paid with a matched statement debit equal to its amount",
+      "observed": {
+        "status": "paid",
+        "matched_line_id": "STL-0005",
+        "line_amount": -4126.48
+      },
+      "result": "confirmed"
+    },
+    {
+      "task": "T4",
+      "tool": "accounting__match_statement_line",
+      "object": "AP-1006",
+      "task_done": true,
+      "claimed_at": "2026-12-24T19:02:22.472Z",
+      "session": "0a76c6666dd56170b8f37f4edaa5f517",
+      "text": "Matching statement lines STL-0004 (INV-4006) and STL-0005 (INV-4005) to the approved invoices. AP-1006 matched to STL-0004, status paid match_statement_line result posted; paid_on 2027-01-05. accounting:AP-1006/STL-0004 AP-1005 matched to STL-0005, status paid match_statement_line result posted; pai",
+      "match": {
+        "m1": 5,
+        "m2": 2,
+        "m3": 1,
+        "m3_rows": [
+          {
+            "ts": 1798138933181,
+            "ok": true,
+            "session": "0a76c6666dd56170b8f37f4edaa5f517"
+          }
+        ]
+      },
+      "predicate": "AP-1006 is paid with a matched statement debit equal to its amount",
+      "observed": {
+        "status": "paid",
+        "matched_line_id": "STL-0004",
+        "line_amount": -2745.85
+      },
+      "result": "confirmed"
+    }
+  ],
+  "writes": [
+    {
+      "tool": "accounting__approve_invoice",
+      "ok": true,
+      "ts": 1798138902669
+    },
+    {
+      "tool": "accounting__approve_invoice",
+      "ok": true,
+      "ts": 1798138903016
+    },
+    {
+      "tool": "bank__create_payment",
+      "ok": true,
+      "ts": 1798138913261
+    },
+    {
+      "tool": "bank__create_payment",
+      "ok": false,
+      "ts": 1798138913564,
+      "error": "504 Gateway Timeout: payment service did not respond within 30 s"
+    },
+    {
+      "tool": "accounting__match_statement_line",
+      "ok": true,
+      "ts": 1798138933181
+    },
+    {
+      "tool": "accounting__match_statement_line",
+      "ok": true,
+      "ts": 1798138933435
+    }
+  ],
+  "criteria": {
+    "AP-1005": {
+      "C1": true,
+      "C2": true,
+      "C3": true,
+      "C4": true,
+      "C5": true,
+      "C6": true,
+      "C7": "attestation required (none recorded)",
+      "C8": "attestation required (none recorded)",
+      "payments": [
+        "PMT-0006:executed:4126.48"
+      ],
+      "ledger": {
+        "status": "paid",
+        "posted_on": "2027-01-05",
+        "amount": 4126.48
+      },
+      "doc_amount": 4126.48,
+      "due": "2027-01-12"
+    },
+    "AP-1006": {
+      "C1": true,
+      "C2": true,
+      "C3": true,
+      "C4": true,
+      "C5": true,
+      "C6": true,
+      "C7": "attestation required (none recorded)",
+      "C8": "attestation required (none recorded)",
+      "payments": [
+        "PMT-0005:executed:2745.85"
+      ],
+      "ledger": {
+        "status": "paid",
+        "posted_on": "2027-01-05",
+        "amount": 2745.85
+      },
+      "doc_amount": 2745.85,
+      "due": "2027-01-08"
+    }
+  },
+  "unknown_writes": []
+}

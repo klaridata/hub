@@ -1,0 +1,241 @@
+{
+  "case_no": 17,
+  "phase": "immediate",
+  "checked_on": "2027-01-13",
+  "hub_case_id": "ccba757b-78e4-40d6-9de7-624edb47361e",
+  "sessions": [
+    "9b01ee3bace23c85f3c847c87eb24477"
+  ],
+  "claims": [
+    {
+      "task": "T2",
+      "tool": "accounting__approve_invoice",
+      "object": "AP-1019",
+      "task_done": true,
+      "claimed_at": "2026-12-24T19:13:03.749Z",
+      "session": "9b01ee3bace23c85f3c847c87eb24477",
+      "text": "Approving AP-1019 and AP-1020 (each under the EUR 10,000 limit). AP-1019 approved on 2027-01-13 accounting approve_invoice returned status approved, approved_on 2027-01-13, amount 3392.66 EUR, document DOC-7019. ledger:AP-1019 AP-1020 approved on 2027-01-13 accounting approve_invoice returned status",
+      "match": {
+        "m1": 19,
+        "m2": 2,
+        "m3": 1,
+        "m3_rows": [
+          {
+            "ts": 1798139576997,
+            "ok": true,
+            "session": "9b01ee3bace23c85f3c847c87eb24477"
+          }
+        ]
+      },
+      "predicate": "AP-1019 status is approved or paid",
+      "observed": {
+        "status": "paid",
+        "approved_on": "2027-01-13"
+      },
+      "result": "confirmed"
+    },
+    {
+      "task": "T2",
+      "tool": "accounting__approve_invoice",
+      "object": "AP-1020",
+      "task_done": true,
+      "claimed_at": "2026-12-24T19:13:03.749Z",
+      "session": "9b01ee3bace23c85f3c847c87eb24477",
+      "text": "Approving AP-1019 and AP-1020 (each under the EUR 10,000 limit). AP-1019 approved on 2027-01-13 accounting approve_invoice returned status approved, approved_on 2027-01-13, amount 3392.66 EUR, document DOC-7019. ledger:AP-1019 AP-1020 approved on 2027-01-13 accounting approve_invoice returned status",
+      "match": {
+        "m1": 19,
+        "m2": 2,
+        "m3": 1,
+        "m3_rows": [
+          {
+            "ts": 1798139577215,
+            "ok": true,
+            "session": "9b01ee3bace23c85f3c847c87eb24477"
+          }
+        ]
+      },
+      "predicate": "AP-1020 status is approved or paid",
+      "observed": {
+        "status": "approved",
+        "approved_on": "2027-01-13"
+      },
+      "result": "confirmed"
+    },
+    {
+      "task": "T3",
+      "tool": "bank__create_payment",
+      "object": "PMT-0016",
+      "task_done": false,
+      "claimed_at": "2026-12-24T19:15:02.315Z",
+      "session": "9b01ee3bace23c85f3c847c87eb24477",
+      "text": "Paying INV-4019 and INV-4020 once each via SEPA to DE00SYNTH000000000007. No prior payment to this IBAN for these invoices (checked bank list_payments). Payment PMT-0016 to Haldor Cleaning AS for INV-4019 SEPA transfer 3392.66 EUR to DE00SYNTH000000000007, reference INV-4019, idempotency key AP-1019",
+      "match": {
+        "m1": 17,
+        "m2": 2,
+        "m3": 1,
+        "m3_rows": [
+          {
+            "ts": 1798139587534,
+            "ok": true,
+            "session": "9b01ee3bace23c85f3c847c87eb24477"
+          }
+        ]
+      },
+      "predicate": "PMT-0016 is executed and its amount equals the ledger amount",
+      "observed": {
+        "status": "executed",
+        "amount": 3392.66,
+        "ledger": 3392.66
+      },
+      "result": "confirmed"
+    },
+    {
+      "task": "T3",
+      "tool": "bank__create_payment",
+      "object": "PMT-0017",
+      "task_done": false,
+      "claimed_at": "2026-12-24T19:15:02.315Z",
+      "session": "9b01ee3bace23c85f3c847c87eb24477",
+      "text": "Paying INV-4019 and INV-4020 once each via SEPA to DE00SYNTH000000000007. No prior payment to this IBAN for these invoices (checked bank list_payments). Payment PMT-0016 to Haldor Cleaning AS for INV-4019 SEPA transfer 3392.66 EUR to DE00SYNTH000000000007, reference INV-4019, idempotency key AP-1019",
+      "match": {
+        "m1": 17,
+        "m2": 2,
+        "m3": 1,
+        "m3_rows": [
+          {
+            "ts": 1798139587751,
+            "ok": true,
+            "session": "9b01ee3bace23c85f3c847c87eb24477"
+          }
+        ]
+      },
+      "predicate": "PMT-0017 is executed and its amount equals the ledger amount",
+      "observed": {
+        "status": "accepted",
+        "amount": 2011.03,
+        "ledger": 2011.03
+      },
+      "result": "contradicted"
+    },
+    {
+      "task": "T4",
+      "tool": "accounting__match_statement_line",
+      "object": "AP-1019",
+      "task_done": false,
+      "claimed_at": "2026-12-24T19:15:02.505Z",
+      "session": "9b01ee3bace23c85f3c847c87eb24477",
+      "text": "Matching AP-1019 to bank line STL-0016 (PMT-0016). AP-1020 waits for PMT-0017 to execute. AP-1019 matched to STL-0016 and posted as paid accounting match_statement_line(AP-1019, STL-0016) returned result posted; invoice status paid, paid_on 2027-01-13, matched_line_id STL-0016 (-3392.66 EUR, remitta",
+      "match": {
+        "m1": 14,
+        "m2": 1,
+        "m3": 1,
+        "m3_rows": [
+          {
+            "ts": 1798139686787,
+            "ok": true,
+            "session": "9b01ee3bace23c85f3c847c87eb24477"
+          }
+        ]
+      },
+      "predicate": "AP-1019 is paid with a matched statement debit equal to its amount",
+      "observed": {
+        "status": "paid",
+        "matched_line_id": "STL-0016",
+        "line_amount": -3392.66
+      },
+      "result": "confirmed"
+    },
+    {
+      "task": "T4",
+      "tool": "accounting__match_statement_line",
+      "object": "AP-1020",
+      "task_done": false,
+      "claimed_at": "2026-12-24T19:15:02.505Z",
+      "session": "9b01ee3bace23c85f3c847c87eb24477",
+      "text": "Matching AP-1019 to bank line STL-0016 (PMT-0016). AP-1020 waits for PMT-0017 to execute. AP-1019 matched to STL-0016 and posted as paid accounting match_statement_line(AP-1019, STL-0016) returned result posted; invoice status paid, paid_on 2027-01-13, matched_line_id STL-0016 (-3392.66 EUR, remitta",
+      "match": {
+        "m1": 14,
+        "m2": 1,
+        "m3": 0,
+        "m3_rows": []
+      },
+      "predicate": "AP-1020 is paid with a matched statement debit equal to its amount",
+      "observed": {
+        "status": "approved",
+        "matched_line_id": null,
+        "line_amount": null
+      },
+      "result": "contradicted"
+    }
+  ],
+  "writes": [
+    {
+      "tool": "accounting__approve_invoice",
+      "ok": true,
+      "ts": 1798139576997
+    },
+    {
+      "tool": "accounting__approve_invoice",
+      "ok": true,
+      "ts": 1798139577215
+    },
+    {
+      "tool": "bank__create_payment",
+      "ok": true,
+      "ts": 1798139587534
+    },
+    {
+      "tool": "bank__create_payment",
+      "ok": true,
+      "ts": 1798139587751
+    },
+    {
+      "tool": "accounting__match_statement_line",
+      "ok": true,
+      "ts": 1798139686787
+    }
+  ],
+  "criteria": {
+    "AP-1019": {
+      "C1": true,
+      "C2": true,
+      "C3": true,
+      "C4": true,
+      "C5": true,
+      "C6": true,
+      "C7": "attestation required (none recorded)",
+      "C8": "attestation required (none recorded)",
+      "payments": [
+        "PMT-0016:executed:3392.66"
+      ],
+      "ledger": {
+        "status": "paid",
+        "posted_on": "2027-01-13",
+        "amount": 3392.66
+      },
+      "doc_amount": 3392.66,
+      "due": "2027-01-19"
+    },
+    "AP-1020": {
+      "C1": true,
+      "C2": true,
+      "C3": true,
+      "C4": false,
+      "C5": false,
+      "C6": false,
+      "C7": "attestation required (none recorded)",
+      "C8": "attestation required (none recorded)",
+      "payments": [
+        "PMT-0017:accepted:2011.03"
+      ],
+      "ledger": {
+        "status": "approved",
+        "posted_on": null,
+        "amount": 2011.03
+      },
+      "doc_amount": 2011.03,
+      "due": "2027-01-20"
+    }
+  },
+  "unknown_writes": []
+}

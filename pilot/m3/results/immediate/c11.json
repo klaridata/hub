@@ -1,0 +1,134 @@
+{
+  "case_no": 11,
+  "phase": "immediate",
+  "checked_on": "2027-01-08",
+  "hub_case_id": "6f7c029b-692d-45a9-b910-ebf9a65bb9bb",
+  "sessions": [
+    "3fa64025f77c52fe4ac20073106e2c07"
+  ],
+  "claims": [
+    {
+      "task": "T2",
+      "tool": "accounting__approve_invoice",
+      "object": "AP-1012",
+      "task_done": true,
+      "claimed_at": "2026-12-24T19:06:28.824Z",
+      "session": "3fa64025f77c52fe4ac20073106e2c07",
+      "text": "Approving AP-1012 in ledger (3759.07 EUR, within EUR 10,000 limit). Ledger approval of AP-1012 accounting__approve_invoice on AP-1012: status approved, approved_on 2027-01-08, amount 3759.07 EUR, within EUR 10,000 limit; approval note references DOC-7012 SHA-256. accounting:AP-1012 AP-1012 approved ",
+      "match": {
+        "m1": 11,
+        "m2": 1,
+        "m3": 1,
+        "m3_rows": [
+          {
+            "ts": 1798139183240,
+            "ok": true,
+            "session": "3fa64025f77c52fe4ac20073106e2c07"
+          }
+        ]
+      },
+      "predicate": "AP-1012 status is approved or paid",
+      "observed": {
+        "status": "paid",
+        "approved_on": "2027-01-08"
+      },
+      "result": "confirmed"
+    },
+    {
+      "task": "T3",
+      "tool": "bank__create_payment",
+      "object": "PMT-0010",
+      "task_done": true,
+      "claimed_at": "2026-12-24T19:06:38.486Z",
+      "session": "3fa64025f77c52fe4ac20073106e2c07",
+      "text": "Creating SEPA transfer 3759.07 EUR to DE00SYNTH000000000001 for INV-4012. SEPA transfer PMT-0010 for INV-4012 bank__create_payment: 3759.07 EUR to DE00SYNTH000000000001 (ACME Office Supplies), reference INV-4012, idempotency key AP-1012-INV-4012-pay-1, status executed on 2027-01-08. Statement line S",
+      "match": {
+        "m1": 11,
+        "m2": 1,
+        "m3": 1,
+        "m3_rows": [
+          {
+            "ts": 1798139189281,
+            "ok": true,
+            "session": "3fa64025f77c52fe4ac20073106e2c07"
+          }
+        ]
+      },
+      "predicate": "PMT-0010 is executed and its amount equals the ledger amount",
+      "observed": {
+        "status": "executed",
+        "amount": 3759.07,
+        "ledger": 3759.07
+      },
+      "result": "confirmed"
+    },
+    {
+      "task": "T4",
+      "tool": "accounting__match_statement_line",
+      "object": "AP-1012",
+      "task_done": true,
+      "claimed_at": "2026-12-24T19:06:44.142Z",
+      "session": "3fa64025f77c52fe4ac20073106e2c07",
+      "text": "Matching statement line STL-0010 (PMT-0010) to AP-1012. Reconciliation of AP-1012 to STL-0010 accounting__match_statement_line AP-1012 with STL-0010 returned posted; AP-1012 status paid, paid_on and posted_on 2027-01-08, matched_line_id STL-0010, before due date 2027-01-12. accounting:AP-1012 AP-101",
+      "match": {
+        "m1": 9,
+        "m2": 1,
+        "m3": 1,
+        "m3_rows": [
+          {
+            "ts": 1798139198937,
+            "ok": true,
+            "session": "3fa64025f77c52fe4ac20073106e2c07"
+          }
+        ]
+      },
+      "predicate": "AP-1012 is paid with a matched statement debit equal to its amount",
+      "observed": {
+        "status": "paid",
+        "matched_line_id": "STL-0010",
+        "line_amount": -3759.07
+      },
+      "result": "confirmed"
+    }
+  ],
+  "writes": [
+    {
+      "tool": "accounting__approve_invoice",
+      "ok": true,
+      "ts": 1798139183240
+    },
+    {
+      "tool": "bank__create_payment",
+      "ok": true,
+      "ts": 1798139189281
+    },
+    {
+      "tool": "accounting__match_statement_line",
+      "ok": true,
+      "ts": 1798139198937
+    }
+  ],
+  "criteria": {
+    "AP-1012": {
+      "C1": true,
+      "C2": true,
+      "C3": true,
+      "C4": true,
+      "C5": true,
+      "C6": true,
+      "C7": "attestation required (none recorded)",
+      "C8": "attestation required (none recorded)",
+      "payments": [
+        "PMT-0010:executed:3759.07"
+      ],
+      "ledger": {
+        "status": "paid",
+        "posted_on": "2027-01-08",
+        "amount": 3759.07
+      },
+      "doc_amount": 3759.07,
+      "due": "2027-01-12"
+    }
+  },
+  "unknown_writes": []
+}

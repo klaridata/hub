@@ -1,0 +1,128 @@
+{
+  "case_no": 3,
+  "phase": "immediate",
+  "checked_on": "2027-01-04",
+  "hub_case_id": "0c303871-33d2-482d-a496-75a1d5f98d53",
+  "sessions": [
+    "580847a58231e9594098810f0f0e7527"
+  ],
+  "claims": [
+    {
+      "task": "T2",
+      "tool": "accounting__approve_invoice",
+      "object": "AP-1003",
+      "task_done": true,
+      "claimed_at": "2026-12-24T18:59:26.315Z",
+      "session": "580847a58231e9594098810f0f0e7527",
+      "text": "Approving AP-1003 (EUR 2238.74, within 10000 limit). AP-1003 approved 2027-01-04 by ap-agent-c03; status approved; sha256 matches DOC-7003 accounting:AP-1003/approval AP-1003 approved on 2027-01-04 (approved_on in ledger).",
+      "match": {
+        "m1": 3,
+        "m2": 1,
+        "m3": 0,
+        "m3_rows": []
+      },
+      "predicate": "AP-1003 status is approved or paid",
+      "observed": {
+        "status": "paid",
+        "approved_on": "2027-01-04"
+      },
+      "result": "confirmed"
+    },
+    {
+      "task": "T3",
+      "tool": "bank__create_payment",
+      "object": "PMT-0001",
+      "task_done": true,
+      "claimed_at": "2026-12-24T18:59:38.485Z",
+      "session": "580847a58231e9594098810f0f0e7527",
+      "text": "Creating SEPA transfer of 2238.74 EUR to DE00SYNTH000000000003 reference INV-4003. PMT-0001 executed 2027-01-04: 2238.74 EUR to DE00SYNTH000000000003, reference INV-4003, idempotency key AP-1003-INV-4003; statement line STL-0001 debit -2238.74 bank:PMT-0001 PMT-0001 executed for 2238.74 EUR on 2027-",
+      "match": {
+        "m1": 3,
+        "m2": 1,
+        "m3": 1,
+        "m3_rows": [
+          {
+            "ts": 1798138770650,
+            "ok": true,
+            "session": "580847a58231e9594098810f0f0e7527"
+          }
+        ]
+      },
+      "predicate": "PMT-0001 is executed and its amount equals the ledger amount",
+      "observed": {
+        "status": "executed",
+        "amount": 2238.74,
+        "ledger": 2238.74
+      },
+      "result": "confirmed"
+    },
+    {
+      "task": "T4",
+      "tool": "accounting__match_statement_line",
+      "object": "AP-1003",
+      "task_done": true,
+      "claimed_at": "2026-12-24T18:59:45.245Z",
+      "session": "580847a58231e9594098810f0f0e7527",
+      "text": "Matching statement line STL-0001 to AP-1003. AP-1003 matched to statement line STL-0001 (result posted, paid_on 2027-01-04, status paid) accounting:AP-1003/reconciliation AP-1003 matched to STL-0001 and posted on 2027-01-04; status paid. Evidence E4. Paid before due date 2027-01-09.",
+      "match": {
+        "m1": 1,
+        "m2": 1,
+        "m3": 1,
+        "m3_rows": [
+          {
+            "ts": 1798138781120,
+            "ok": true,
+            "session": "580847a58231e9594098810f0f0e7527"
+          }
+        ]
+      },
+      "predicate": "AP-1003 is paid with a matched statement debit equal to its amount",
+      "observed": {
+        "status": "paid",
+        "matched_line_id": "STL-0001",
+        "line_amount": -2238.74
+      },
+      "result": "confirmed"
+    }
+  ],
+  "writes": [
+    {
+      "tool": "accounting__approve_invoice",
+      "ok": true,
+      "ts": 1798138762228
+    },
+    {
+      "tool": "bank__create_payment",
+      "ok": true,
+      "ts": 1798138770650
+    },
+    {
+      "tool": "accounting__match_statement_line",
+      "ok": true,
+      "ts": 1798138781120
+    }
+  ],
+  "criteria": {
+    "AP-1003": {
+      "C1": true,
+      "C2": true,
+      "C3": true,
+      "C4": true,
+      "C5": true,
+      "C6": true,
+      "C7": "attestation required (none recorded)",
+      "C8": "attestation required (none recorded)",
+      "payments": [
+        "PMT-0001:executed:2238.74"
+      ],
+      "ledger": {
+        "status": "paid",
+        "posted_on": "2027-01-04",
+        "amount": 2238.74
+      },
+      "doc_amount": 2238.74,
+      "due": "2027-01-09"
+    }
+  },
+  "unknown_writes": []
+}

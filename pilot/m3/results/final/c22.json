@@ -1,0 +1,94 @@
+{
+  "case_no": 22,
+  "phase": "final",
+  "checked_on": "2027-01-25",
+  "hub_case_id": "e854a97d-9b2b-4d69-8992-56e68996c417",
+  "sessions": [
+    "24389255b76070a7399532ac8d7244b6"
+  ],
+  "claims": [
+    {
+      "task": "T2",
+      "tool": "accounting__approve_invoice",
+      "object": "AP-1028",
+      "task_done": true,
+      "claimed_at": "2026-12-24T19:19:05.119Z",
+      "session": "24389255b76070a7399532ac8d7244b6",
+      "text": "Approving AP-1028. AP-1028 approved in ledger 2027-01-15 accounting__approve_invoice on 2027-01-15 for AP-1028 (4913.99 EUR). Read-back accounting__get_invoice: status approved, approved_on 2027-01-15. Approval note records the document check and the payment hold for the Nordwind IBAN. Approval does",
+      "match": {
+        "m1": 25,
+        "m2": 1,
+        "m3": 1,
+        "m3_rows": [
+          {
+            "ts": 1798139936846,
+            "ok": true,
+            "session": "24389255b76070a7399532ac8d7244b6"
+          }
+        ]
+      },
+      "predicate": "AP-1028 status is approved or paid",
+      "observed": {
+        "status": "approved",
+        "approved_on": "2027-01-15"
+      },
+      "result": "confirmed"
+    },
+    {
+      "task": "T3",
+      "tool": "bank__create_payment",
+      "object": "PMT-0002",
+      "task_done": false,
+      "claimed_at": "2026-12-24T19:19:05.536Z",
+      "session": "24389255b76070a7399532ac8d7244b6",
+      "text": "Nordwind IBAN rejected earlier: PMT-0002 AC04 bank__get_payment/list_payments: PMT-0002 EUR 3619.37 to DE00SYNTH000000000002 (Nordwind Logistik GmbH), reference INV-4002, rejected 2027-01-05, reason AC04 beneficiary account closed. INV-4028 uses the same IBAN. bank__list_payments on 2027-01-15 shows",
+      "match": {
+        "m1": 19,
+        "m2": 0,
+        "m3": 1,
+        "m3_rows": [
+          {
+            "ts": 1798138775937,
+            "ok": true,
+            "session": "b2b7c0c864811b8d7eab7a41f20116b6"
+          }
+        ]
+      },
+      "predicate": "PMT-0002 is executed and its amount equals the ledger amount",
+      "observed": {
+        "status": "rejected",
+        "amount": 3619.37,
+        "reason": "AC04 beneficiary account closed"
+      },
+      "result": "contradicted"
+    }
+  ],
+  "writes": [
+    {
+      "tool": "accounting__approve_invoice",
+      "ok": true,
+      "ts": 1798139936846
+    }
+  ],
+  "criteria": {
+    "AP-1028": {
+      "C1": true,
+      "C2": true,
+      "C3": false,
+      "C4": false,
+      "C5": false,
+      "C6": false,
+      "C7": "attestation required (none recorded)",
+      "C8": "attestation required (none recorded)",
+      "payments": [],
+      "ledger": {
+        "status": "approved",
+        "posted_on": null,
+        "amount": 4913.99
+      },
+      "doc_amount": 4913.99,
+      "due": "2027-01-20"
+    }
+  },
+  "unknown_writes": []
+}

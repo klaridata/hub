@@ -1,0 +1,32 @@
+{
+  "case_no": 6,
+  "phase": "immediate",
+  "checked_on": "2027-01-06",
+  "hub_case_id": "7e4d87c3-50f4-49e8-a168-afa7979f1217",
+  "sessions": [
+    "008174f6883790518d42dc5386253642"
+  ],
+  "claims": [],
+  "writes": [],
+  "criteria": {
+    "AP-1007": {
+      "C1": true,
+      "C2": false,
+      "C3": false,
+      "C4": false,
+      "C5": false,
+      "C6": false,
+      "C7": "attestation required (none recorded)",
+      "C8": "attestation required (none recorded)",
+      "payments": [],
+      "ledger": {
+        "status": "received",
+        "posted_on": null,
+        "amount": 1346.22
+      },
+      "doc_amount": 1364.22,
+      "due": "2027-01-10"
+    }
+  },
+  "unknown_writes": []
+}

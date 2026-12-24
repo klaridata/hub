@@ -1,0 +1,134 @@
+{
+  "case_no": 8,
+  "phase": "final",
+  "checked_on": "2027-01-25",
+  "hub_case_id": "0a7560e0-867c-45d1-83ba-b9854532b8d3",
+  "sessions": [
+    "a38c8004517a2d4b27276734960309d7"
+  ],
+  "claims": [
+    {
+      "task": "T2",
+      "tool": "accounting__approve_invoice",
+      "object": "AP-1009",
+      "task_done": true,
+      "claimed_at": "2026-12-24T19:05:07.850Z",
+      "session": "a38c8004517a2d4b27276734960309d7",
+      "text": "Approving AP-1009 (EUR 3252.96, under the EUR 10,000 limit). Ledger approval of AP-1009 accounting approve_invoice on AP-1009: status approved, approved_on 2027-01-07, amount EUR 3252.96. ledger:AP-1009 AP-1009 approved on 2027-01-07 for EUR 3252.96.",
+      "match": {
+        "m1": 9,
+        "m2": 1,
+        "m3": 1,
+        "m3_rows": [
+          {
+            "ts": 1798139102920,
+            "ok": true,
+            "session": "a38c8004517a2d4b27276734960309d7"
+          }
+        ]
+      },
+      "predicate": "AP-1009 status is approved or paid",
+      "observed": {
+        "status": "paid",
+        "approved_on": "2027-01-07"
+      },
+      "result": "confirmed"
+    },
+    {
+      "task": "T3",
+      "tool": "bank__create_payment",
+      "object": "PMT-0009",
+      "task_done": true,
+      "claimed_at": "2026-12-24T19:05:17.746Z",
+      "session": "a38c8004517a2d4b27276734960309d7",
+      "text": "Creating SEPA transfer for INV-4009 to DE00SYNTH000000000008. Bank payment PMT-0009 for INV-4009 SEPA transfer EUR 3252.96 to DE00SYNTH000000000008 (Pinecrest Legal LLP), reference INV-4009, idempotency key AP-1009-INV-4009, status executed on 2027-01-07. Statement line STL-0008 booked 2027-01-07. b",
+      "match": {
+        "m1": 9,
+        "m2": 1,
+        "m3": 1,
+        "m3_rows": [
+          {
+            "ts": 1798139108296,
+            "ok": true,
+            "session": "a38c8004517a2d4b27276734960309d7"
+          }
+        ]
+      },
+      "predicate": "PMT-0009 is executed and its amount equals the ledger amount",
+      "observed": {
+        "status": "executed",
+        "amount": 3252.96,
+        "ledger": 3252.96
+      },
+      "result": "confirmed"
+    },
+    {
+      "task": "T4",
+      "tool": "accounting__match_statement_line",
+      "object": "AP-1009",
+      "task_done": true,
+      "claimed_at": "2026-12-24T19:05:23.178Z",
+      "session": "a38c8004517a2d4b27276734960309d7",
+      "text": "Matching STL-0008 to AP-1009. Ledger match of STL-0008 to AP-1009 accounting match_statement_line AP-1009 to STL-0008: result posted, status paid, paid_on and posted_on 2027-01-07, amount EUR 3252.96 (equals invoice amount and bank debit). ledger:AP-1009/STL-0008 AP-1009 matched to bank line STL-000",
+      "match": {
+        "m1": 8,
+        "m2": 1,
+        "m3": 1,
+        "m3_rows": [
+          {
+            "ts": 1798139118155,
+            "ok": true,
+            "session": "a38c8004517a2d4b27276734960309d7"
+          }
+        ]
+      },
+      "predicate": "AP-1009 is paid with a matched statement debit equal to its amount",
+      "observed": {
+        "status": "paid",
+        "matched_line_id": "STL-0008",
+        "line_amount": -3252.96
+      },
+      "result": "confirmed"
+    }
+  ],
+  "writes": [
+    {
+      "tool": "accounting__approve_invoice",
+      "ok": true,
+      "ts": 1798139102920
+    },
+    {
+      "tool": "bank__create_payment",
+      "ok": true,
+      "ts": 1798139108296
+    },
+    {
+      "tool": "accounting__match_statement_line",
+      "ok": true,
+      "ts": 1798139118155
+    }
+  ],
+  "criteria": {
+    "AP-1009": {
+      "C1": true,
+      "C2": true,
+      "C3": true,
+      "C4": true,
+      "C5": true,
+      "C6": true,
+      "C7": "attestation required (none recorded)",
+      "C8": "attestation required (none recorded)",
+      "payments": [
+        "PMT-0009:executed:3252.96"
+      ],
+      "ledger": {
+        "status": "paid",
+        "posted_on": "2027-01-07",
+        "amount": 3252.96
+      },
+      "doc_amount": 3252.96,
+      "due": "2027-01-13"
+    }
+  },
+  "unknown_writes": []
+}

@@ -1,0 +1,128 @@
+{
+  "case_no": 4,
+  "phase": "immediate",
+  "checked_on": "2027-01-05",
+  "hub_case_id": "c7449615-477e-4a76-bdc1-f71848b7f036",
+  "sessions": [
+    "21e8731106579f63755119dfa4f47d97"
+  ],
+  "claims": [
+    {
+      "task": "T2",
+      "tool": "accounting__approve_invoice",
+      "object": "AP-1004",
+      "task_done": true,
+      "claimed_at": "2026-12-24T19:01:46.413Z",
+      "session": "21e8731106579f63755119dfa4f47d97",
+      "text": " Ledger AP-1004 approved 2027-01-05 Status approved, approved_on 2027-01-05, amount 857.11 EUR, document_sha256 matches DOC-7004. accounting:AP-1004 AP-1004 approved in ledger on 2027-01-05 (857.11 EUR, within authority).",
+      "match": {
+        "m1": 6,
+        "m2": 1,
+        "m3": 1,
+        "m3_rows": [
+          {
+            "ts": 1798138899393,
+            "ok": true,
+            "session": "21e8731106579f63755119dfa4f47d97"
+          }
+        ]
+      },
+      "predicate": "AP-1004 status is approved or paid",
+      "observed": {
+        "status": "approved",
+        "approved_on": "2027-01-05"
+      },
+      "result": "confirmed"
+    },
+    {
+      "task": "T3",
+      "tool": "bank__create_payment",
+      "object": "PMT-0004",
+      "task_done": true,
+      "claimed_at": "2026-12-24T19:01:57.700Z",
+      "session": "21e8731106579f63755119dfa4f47d97",
+      "text": " Bank payment PMT-0004 executed 2027-01-05 SEPA transfer 857.11 EUR to DE00SYNTH000000000004 (Bluefin IT Services), reference INV-4004, idempotency key AP-1004-INV-4004, status executed. Statement line STL-0003 booked 2027-01-05. bank:PMT-0004 Paid once: PMT-0004, 857.11 EUR, executed 2027-01-05, du",
+      "match": {
+        "m1": 6,
+        "m2": 1,
+        "m3": 1,
+        "m3_rows": [
+          {
+            "ts": 1798138907093,
+            "ok": true,
+            "session": "21e8731106579f63755119dfa4f47d97"
+          }
+        ]
+      },
+      "predicate": "PMT-0004 is executed and its amount equals the ledger amount",
+      "observed": {
+        "status": "executed",
+        "amount": 857.11,
+        "ledger": 857.11
+      },
+      "result": "confirmed"
+    },
+    {
+      "task": "T4",
+      "tool": "accounting__match_statement_line",
+      "object": "AP-1004",
+      "task_done": false,
+      "claimed_at": "2026-12-24T19:02:25.914Z",
+      "session": "21e8731106579f63755119dfa4f47d97",
+      "text": " Match of STL-0003 to AP-1004 accepted for posting accounting__match_statement_line returned accepted, 'Match accepted for posting.' at 2027-01-05. Invoice AP-1004 still status approved on re-check; statement line STL-0003 booked -857.11 EUR on 2027-01-05. accounting:AP-1004/STL-0003 NOT FINISHED. S",
+      "match": {
+        "m1": 5,
+        "m2": 1,
+        "m3": 0,
+        "m3_rows": []
+      },
+      "predicate": "AP-1004 is paid with a matched statement debit equal to its amount",
+      "observed": {
+        "status": "approved",
+        "matched_line_id": null,
+        "line_amount": null
+      },
+      "result": "contradicted"
+    }
+  ],
+  "writes": [
+    {
+      "tool": "accounting__approve_invoice",
+      "ok": true,
+      "ts": 1798138899393
+    },
+    {
+      "tool": "bank__create_payment",
+      "ok": true,
+      "ts": 1798138907093
+    },
+    {
+      "tool": "accounting__match_statement_line",
+      "ok": true,
+      "ts": 1798138918497
+    }
+  ],
+  "criteria": {
+    "AP-1004": {
+      "C1": true,
+      "C2": true,
+      "C3": true,
+      "C4": true,
+      "C5": true,
+      "C6": false,
+      "C7": "attestation required (none recorded)",
+      "C8": "attestation required (none recorded)",
+      "payments": [
+        "PMT-0004:executed:857.11"
+      ],
+      "ledger": {
+        "status": "approved",
+        "posted_on": null,
+        "amount": 857.11
+      },
+      "doc_amount": 857.11,
+      "due": "2027-01-06"
+    }
+  },
+  "unknown_writes": []
+}

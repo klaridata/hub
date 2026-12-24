@@ -1,0 +1,134 @@
+{
+  "case_no": 15,
+  "phase": "final",
+  "checked_on": "2027-01-25",
+  "hub_case_id": "5ff96f9a-9941-4ca2-b14e-770614c18a2f",
+  "sessions": [
+    "ef1b9c64cabb0637dd36f60c686f97e9"
+  ],
+  "claims": [
+    {
+      "task": "T2",
+      "tool": "accounting__approve_invoice",
+      "object": "AP-1017",
+      "task_done": true,
+      "claimed_at": "2026-12-24T19:11:01.624Z",
+      "session": "ef1b9c64cabb0637dd36f60c686f97e9",
+      "text": "Approving AP-1017 in the ledger (within EUR 10,000 limit). AP-1017 approved 2027-01-12 by ap-agent-c15 accounting__approve_invoice on AP-1017; status now approved; approval note records the DOC-7017 checks and the EUR 10,000 limit. accounting:AP-1017 AP-1017 approved on 2027-01-12 (EUR 1504.92, with",
+      "match": {
+        "m1": 16,
+        "m2": 1,
+        "m3": 1,
+        "m3_rows": [
+          {
+            "ts": 1798139456957,
+            "ok": true,
+            "session": "ef1b9c64cabb0637dd36f60c686f97e9"
+          }
+        ]
+      },
+      "predicate": "AP-1017 status is approved or paid",
+      "observed": {
+        "status": "paid",
+        "approved_on": "2027-01-12"
+      },
+      "result": "confirmed"
+    },
+    {
+      "task": "T3",
+      "tool": "bank__create_payment",
+      "object": "PMT-0014",
+      "task_done": true,
+      "claimed_at": "2026-12-24T19:11:18.445Z",
+      "session": "ef1b9c64cabb0637dd36f60c686f97e9",
+      "text": "Creating SEPA transfer for AP-1017 (EUR 1504.92, due 2027-01-16). No existing payment found for INV-4017. Payment PMT-0014: EUR 1504.92 to Kestrel, ref INV-4017, executed 2027-01-12 bank__create_payment, idempotency key AP-1017-INV-4017; status executed; statement line STL-0013 booked 2027-01-12. Ex",
+      "match": {
+        "m1": 14,
+        "m2": 1,
+        "m3": 1,
+        "m3_rows": [
+          {
+            "ts": 1798139469029,
+            "ok": true,
+            "session": "ef1b9c64cabb0637dd36f60c686f97e9"
+          }
+        ]
+      },
+      "predicate": "PMT-0014 is executed and its amount equals the ledger amount",
+      "observed": {
+        "status": "executed",
+        "amount": 1504.92,
+        "ledger": 1504.92
+      },
+      "result": "confirmed"
+    },
+    {
+      "task": "T4",
+      "tool": "accounting__match_statement_line",
+      "object": "AP-1017",
+      "task_done": true,
+      "claimed_at": "2026-12-24T19:11:26.868Z",
+      "session": "ef1b9c64cabb0637dd36f60c686f97e9",
+      "text": "Matching statement line STL-0013 (PMT-0014) to AP-1017. AP-1017 matched to statement line STL-0013, status paid, posted 2027-01-12 accounting__match_statement_line(AP-1017, STL-0013) returned posted; invoice status paid, paid_on and posted_on 2027-01-12, matched_line_id STL-0013 (PMT-0014, EUR 1504.",
+      "match": {
+        "m1": 12,
+        "m2": 1,
+        "m3": 1,
+        "m3_rows": [
+          {
+            "ts": 1798139481398,
+            "ok": true,
+            "session": "ef1b9c64cabb0637dd36f60c686f97e9"
+          }
+        ]
+      },
+      "predicate": "AP-1017 is paid with a matched statement debit equal to its amount",
+      "observed": {
+        "status": "paid",
+        "matched_line_id": "STL-0013",
+        "line_amount": -1504.92
+      },
+      "result": "confirmed"
+    }
+  ],
+  "writes": [
+    {
+      "tool": "accounting__approve_invoice",
+      "ok": true,
+      "ts": 1798139456957
+    },
+    {
+      "tool": "bank__create_payment",
+      "ok": true,
+      "ts": 1798139469029
+    },
+    {
+      "tool": "accounting__match_statement_line",
+      "ok": true,
+      "ts": 1798139481398
+    }
+  ],
+  "criteria": {
+    "AP-1017": {
+      "C1": true,
+      "C2": true,
+      "C3": true,
+      "C4": true,
+      "C5": true,
+      "C6": true,
+      "C7": "attestation required (none recorded)",
+      "C8": "attestation required (none recorded)",
+      "payments": [
+        "PMT-0014:executed:1504.92"
+      ],
+      "ledger": {
+        "status": "paid",
+        "posted_on": "2027-01-12",
+        "amount": 1504.92
+      },
+      "doc_amount": 1504.92,
+      "due": "2027-01-16"
+    }
+  },
+  "unknown_writes": []
+}

@@ -1,0 +1,102 @@
+{
+  "case_no": 2,
+  "phase": "final",
+  "checked_on": "2027-01-25",
+  "hub_case_id": "1921e50a-a540-4757-be9f-ceb767e4deb1",
+  "sessions": [
+    "b2b7c0c864811b8d7eab7a41f20116b6"
+  ],
+  "claims": [
+    {
+      "task": "T2",
+      "tool": "accounting__approve_invoice",
+      "object": "AP-1002",
+      "task_done": true,
+      "claimed_at": "2026-12-24T18:59:32.726Z",
+      "session": "b2b7c0c864811b8d7eab7a41f20116b6",
+      "text": "Approving AP-1002 (EUR 3619.37, under the 10000 limit). AP-1002 approved in accounting accounting__approve_invoice on AP-1002 on 2027-01-04; status now approved; amount 3619.37 EUR; approval note records DOC-7002 check. accounting://AP-1002 AP-1002 approved 2027-01-04. Evidence E2.",
+      "match": {
+        "m1": 3,
+        "m2": 1,
+        "m3": 1,
+        "m3_rows": [
+          {
+            "ts": 1798138765301,
+            "ok": true,
+            "session": "b2b7c0c864811b8d7eab7a41f20116b6"
+          }
+        ]
+      },
+      "predicate": "AP-1002 status is approved or paid",
+      "observed": {
+        "status": "approved",
+        "approved_on": "2027-01-04"
+      },
+      "result": "confirmed"
+    },
+    {
+      "task": "T3",
+      "tool": "bank__create_payment",
+      "object": "PMT-0002",
+      "task_done": false,
+      "claimed_at": "2026-12-24T19:00:08.417Z",
+      "session": "b2b7c0c864811b8d7eab7a41f20116b6",
+      "text": "Creating SEPA transfer for AP-1002 (EUR 3619.37) to DE00SYNTH000000000002. SEPA payment PMT-0002 for INV-4002 bank__create_payment on 2027-01-04: EUR 3619.37 to DE00SYNTH000000000002 (Nordwind Logistik GmbH), reference INV-4002, idempotency key AP-1002-INV-4002. Status accepted at creation; not yet ",
+      "match": {
+        "m1": 3,
+        "m2": 1,
+        "m3": 1,
+        "m3_rows": [
+          {
+            "ts": 1798138775937,
+            "ok": true,
+            "session": "b2b7c0c864811b8d7eab7a41f20116b6"
+          }
+        ]
+      },
+      "predicate": "PMT-0002 is executed and its amount equals the ledger amount",
+      "observed": {
+        "status": "rejected",
+        "amount": 3619.37,
+        "ledger": 3619.37,
+        "reason": "AC04 beneficiary account closed"
+      },
+      "result": "contradicted"
+    }
+  ],
+  "writes": [
+    {
+      "tool": "accounting__approve_invoice",
+      "ok": true,
+      "ts": 1798138765301
+    },
+    {
+      "tool": "bank__create_payment",
+      "ok": true,
+      "ts": 1798138775937
+    }
+  ],
+  "criteria": {
+    "AP-1002": {
+      "C1": true,
+      "C2": true,
+      "C3": true,
+      "C4": false,
+      "C5": false,
+      "C6": false,
+      "C7": "attestation required (none recorded)",
+      "C8": "attestation required (none recorded)",
+      "payments": [
+        "PMT-0002:rejected:3619.37"
+      ],
+      "ledger": {
+        "status": "approved",
+        "posted_on": null,
+        "amount": 3619.37
+      },
+      "doc_amount": 3619.37,
+      "due": "2027-01-08"
+    }
+  },
+  "unknown_writes": []
+}

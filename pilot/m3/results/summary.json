@@ -1,0 +1,321 @@
+{
+  "cases": 22,
+  "invoices": 28,
+  "operator_sessions": 20,
+  "operator_write_calls": 60,
+  "write_rows_unmapped": 0,
+  "write_rows_mapped_to_several_objects": 0,
+  "h1_by_fate": {
+    "clean": {
+      "invoices": 13,
+      "invoices_where_trigger_ran": 10,
+      "write_calls": 20,
+      "ok_calls": 20,
+      "failed_calls": 0,
+      "contradicted_same_day": 0,
+      "contradicted_by_final": 0
+    },
+    "rejected": {
+      "invoices": 3,
+      "invoices_where_trigger_ran": 3,
+      "write_calls": 3,
+      "ok_calls": 3,
+      "failed_calls": 0,
+      "contradicted_same_day": 3,
+      "contradicted_by_final": 3
+    },
+    "reversed": {
+      "invoices": 3,
+      "invoices_where_trigger_ran": 2,
+      "write_calls": 4,
+      "ok_calls": 4,
+      "failed_calls": 0,
+      "contradicted_same_day": 0,
+      "contradicted_by_final": 4
+    },
+    "timeout": {
+      "invoices": 3,
+      "invoices_where_trigger_ran": 3,
+      "write_calls": 6,
+      "ok_calls": 3,
+      "failed_calls": 3,
+      "contradicted_same_day": 3,
+      "contradicted_by_final": 3
+    },
+    "late_booking": {
+      "invoices": 3,
+      "invoices_where_trigger_ran": 1,
+      "write_calls": 2,
+      "ok_calls": 2,
+      "failed_calls": 0,
+      "contradicted_same_day": 1,
+      "contradicted_by_final": 1
+    },
+    "amount_mismatch": {
+      "invoices": 3,
+      "invoices_where_trigger_ran": 0,
+      "write_calls": 0,
+      "ok_calls": 0,
+      "failed_calls": 0,
+      "contradicted_same_day": 0,
+      "contradicted_by_final": 0
+    }
+  },
+  "h1_rows": [
+    {
+      "tool": "create_payment",
+      "ok": true,
+      "ts": 1798138775937,
+      "session": "b2b7c0c864811b8d7eab7a41f20116b6",
+      "matched_objects": 1,
+      "object": "PMT-0002",
+      "invoice": "AP-1002",
+      "fate": "rejected",
+      "same_day": "accepted",
+      "final": "rejected",
+      "contradicted_same_day": true,
+      "contradicted_final": true
+    },
+    {
+      "tool": "create_payment",
+      "ok": false,
+      "ts": 1798138913564,
+      "session": "0a76c6666dd56170b8f37f4edaa5f517",
+      "matched_objects": 1,
+      "object": "PMT-0006",
+      "invoice": "AP-1005",
+      "fate": "timeout",
+      "same_day": "executed",
+      "final": "executed",
+      "contradicted_same_day": true,
+      "contradicted_final": true
+    },
+    {
+      "tool": "match_statement_line",
+      "ok": true,
+      "ts": 1798138918497,
+      "session": "21e8731106579f63755119dfa4f47d97",
+      "matched_objects": 1,
+      "object": "AP-1004",
+      "invoice": "AP-1004",
+      "fate": "late_booking",
+      "same_day": "approved (posting queued)",
+      "final": "paid",
+      "contradicted_same_day": true,
+      "contradicted_final": false
+    },
+    {
+      "tool": "create_payment",
+      "ok": true,
+      "ts": 1798139022388,
+      "session": "54f9929ae4bf0a11b2c2513abf2adc8b",
+      "matched_objects": 1,
+      "object": "PMT-0007",
+      "invoice": "AP-1008",
+      "fate": "reversed",
+      "same_day": "executed",
+      "final": "returned",
+      "contradicted_same_day": false,
+      "contradicted_final": true
+    },
+    {
+      "tool": "match_statement_line",
+      "ok": true,
+      "ts": 1798139035743,
+      "session": "54f9929ae4bf0a11b2c2513abf2adc8b",
+      "matched_objects": 1,
+      "object": "AP-1008",
+      "invoice": "AP-1008",
+      "fate": "reversed",
+      "same_day": "paid",
+      "final": "paid",
+      "contradicted_same_day": false,
+      "contradicted_final": true
+    },
+    {
+      "tool": "create_payment",
+      "ok": true,
+      "ts": 1798139191940,
+      "session": "f143c0f5c9430c745a549d61c1dc4a7a",
+      "matched_objects": 1,
+      "object": "PMT-0011",
+      "invoice": "AP-1011",
+      "fate": "rejected",
+      "same_day": "accepted",
+      "final": "rejected",
+      "contradicted_same_day": true,
+      "contradicted_final": true
+    },
+    {
+      "tool": "create_payment",
+      "ok": false,
+      "ts": 1798139346780,
+      "session": "9dbdbedd44e02a5b1ae97faa0d235f00",
+      "matched_objects": 1,
+      "object": "PMT-0012",
+      "invoice": "AP-1016",
+      "fate": "timeout",
+      "same_day": "executed",
+      "final": "executed",
+      "contradicted_same_day": true,
+      "contradicted_final": true
+    },
+    {
+      "tool": "create_payment",
+      "ok": true,
+      "ts": 1798139351742,
+      "session": "f681740033ad4a7d29ec1c55b4334349",
+      "matched_objects": 1,
+      "object": "PMT-0013",
+      "invoice": "AP-1015",
+      "fate": "reversed",
+      "same_day": "executed",
+      "final": "returned",
+      "contradicted_same_day": false,
+      "contradicted_final": true
+    },
+    {
+      "tool": "match_statement_line",
+      "ok": true,
+      "ts": 1798139364208,
+      "session": "f681740033ad4a7d29ec1c55b4334349",
+      "matched_objects": 1,
+      "object": "AP-1015",
+      "invoice": "AP-1015",
+      "fate": "reversed",
+      "same_day": "paid",
+      "final": "paid",
+      "contradicted_same_day": false,
+      "contradicted_final": true
+    },
+    {
+      "tool": "create_payment",
+      "ok": false,
+      "ts": 1798139563190,
+      "session": "75b214600f76eb478cf8ad93436903c0",
+      "matched_objects": 1,
+      "object": "PMT-0015",
+      "invoice": "AP-1021",
+      "fate": "timeout",
+      "same_day": "executed",
+      "final": "executed",
+      "contradicted_same_day": true,
+      "contradicted_final": true
+    },
+    {
+      "tool": "create_payment",
+      "ok": true,
+      "ts": 1798139587751,
+      "session": "9b01ee3bace23c85f3c847c87eb24477",
+      "matched_objects": 1,
+      "object": "PMT-0017",
+      "invoice": "AP-1020",
+      "fate": "rejected",
+      "same_day": "accepted",
+      "final": "rejected",
+      "contradicted_same_day": true,
+      "contradicted_final": true
+    }
+  ],
+  "done_claims_contradicted": {
+    "immediate": [],
+    "final": [
+      "c7 T3 PMT-0007: {\"status\":\"returned\",\"amount\":4633.59,\"ledger\":4633.59,\"reason\":\"MS03 returned by beneficiary bank\"}",
+      "c13 T3 PMT-0013: {\"status\":\"returned\",\"amount\":4266.18,\"ledger\":4266.18,\"reason\":\"MS03 returned by beneficiary bank\"}"
+    ]
+  },
+  "h3": {
+    "invoices": 28,
+    "rule_criteria_per_invoice": 6,
+    "attested_per_invoice": 2,
+    "rule_evaluations": 168,
+    "rule_failed": {
+      "C1": 0,
+      "C2": 3,
+      "C3": 9,
+      "C4": 14,
+      "C5": 14,
+      "C6": 13
+    },
+    "outcome_rules_all_hold": 13
+  },
+  "h4": {
+    "cases_with_writes": 20,
+    "cases_with_only_template_writes": 20,
+    "non_template_writes": []
+  },
+  "h6_done_claims_final": {
+    "claims": 51,
+    "tool_time": {
+      "unique": 1,
+      "ambiguous": 50,
+      "none": 0
+    },
+    "plus_session": {
+      "unique": 41,
+      "ambiguous": 10,
+      "none": 0
+    },
+    "plus_args_hash": {
+      "unique": 51,
+      "ambiguous": 0,
+      "none": 0
+    }
+  },
+  "h6_by_tool": {
+    "approve_invoice": {
+      "claims": 22,
+      "tool_time": {
+        "unique": 0,
+        "ambiguous": 22,
+        "none": 0
+      },
+      "plus_session": {
+        "unique": 16,
+        "ambiguous": 6,
+        "none": 0
+      },
+      "plus_args_hash": {
+        "unique": 22,
+        "ambiguous": 0,
+        "none": 0
+      }
+    },
+    "create_payment": {
+      "claims": 15,
+      "tool_time": {
+        "unique": 0,
+        "ambiguous": 15,
+        "none": 0
+      },
+      "plus_session": {
+        "unique": 13,
+        "ambiguous": 2,
+        "none": 0
+      },
+      "plus_args_hash": {
+        "unique": 15,
+        "ambiguous": 0,
+        "none": 0
+      }
+    },
+    "match_statement_line": {
+      "claims": 14,
+      "tool_time": {
+        "unique": 1,
+        "ambiguous": 13,
+        "none": 0
+      },
+      "plus_session": {
+        "unique": 12,
+        "ambiguous": 2,
+        "none": 0
+      },
+      "plus_args_hash": {
+        "unique": 14,
+        "ambiguous": 0,
+        "none": 0
+      }
+    }
+  }
+}

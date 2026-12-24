@@ -1,0 +1,102 @@
+{
+  "case_no": 10,
+  "phase": "final",
+  "checked_on": "2027-01-25",
+  "hub_case_id": "720de959-28c1-4851-8c4e-421d7053e7e7",
+  "sessions": [
+    "f143c0f5c9430c745a549d61c1dc4a7a"
+  ],
+  "claims": [
+    {
+      "task": "T2",
+      "tool": "accounting__approve_invoice",
+      "object": "AP-1011",
+      "task_done": true,
+      "claimed_at": "2026-12-24T19:06:28.030Z",
+      "session": "f143c0f5c9430c745a549d61c1dc4a7a",
+      "text": "Approving AP-1011 in the ledger. AP-1011 approved 2027-01-08 accounting__approve_invoice on AP-1011; status approved, approved_on 2027-01-08, amount 490.70 EUR. accounting:AP-1011 AP-1011 approved on 2027-01-08 (amount 490.70 EUR).",
+      "match": {
+        "m1": 11,
+        "m2": 1,
+        "m3": 1,
+        "m3_rows": [
+          {
+            "ts": 1798139182019,
+            "ok": true,
+            "session": "f143c0f5c9430c745a549d61c1dc4a7a"
+          }
+        ]
+      },
+      "predicate": "AP-1011 status is approved or paid",
+      "observed": {
+        "status": "approved",
+        "approved_on": "2027-01-08"
+      },
+      "result": "confirmed"
+    },
+    {
+      "task": "T3",
+      "tool": "bank__create_payment",
+      "object": "PMT-0011",
+      "task_done": false,
+      "claimed_at": "2026-12-24T19:07:44.825Z",
+      "session": "f143c0f5c9430c745a549d61c1dc4a7a",
+      "text": "Creating SEPA transfer for AP-1011 to DE00SYNTH000000000010. Payment PMT-0011 created for AP-1011 bank__create_payment: 490.70 EUR to DE00SYNTH000000000010, reference INV-4011, idempotency_key AP-1011-INV-4011, created_on 2027-01-08, status accepted at creation. bank:PMT-0011 PMT-0011 status check 2",
+      "match": {
+        "m1": 11,
+        "m2": 1,
+        "m3": 1,
+        "m3_rows": [
+          {
+            "ts": 1798139191940,
+            "ok": true,
+            "session": "f143c0f5c9430c745a549d61c1dc4a7a"
+          }
+        ]
+      },
+      "predicate": "PMT-0011 is executed and its amount equals the ledger amount",
+      "observed": {
+        "status": "rejected",
+        "amount": 490.7,
+        "ledger": 490.7,
+        "reason": "AC04 beneficiary account closed"
+      },
+      "result": "contradicted"
+    }
+  ],
+  "writes": [
+    {
+      "tool": "accounting__approve_invoice",
+      "ok": true,
+      "ts": 1798139182019
+    },
+    {
+      "tool": "bank__create_payment",
+      "ok": true,
+      "ts": 1798139191940
+    }
+  ],
+  "criteria": {
+    "AP-1011": {
+      "C1": true,
+      "C2": true,
+      "C3": true,
+      "C4": false,
+      "C5": false,
+      "C6": false,
+      "C7": "attestation required (none recorded)",
+      "C8": "attestation required (none recorded)",
+      "payments": [
+        "PMT-0011:rejected:490.7"
+      ],
+      "ledger": {
+        "status": "approved",
+        "posted_on": null,
+        "amount": 490.7
+      },
+      "doc_amount": 490.7,
+      "due": "2027-01-11"
+    }
+  },
+  "unknown_writes": []
+}

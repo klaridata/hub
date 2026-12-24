@@ -1,0 +1,232 @@
+{
+  "case_no": 20,
+  "phase": "immediate",
+  "checked_on": "2027-01-14",
+  "hub_case_id": "fe8025f6-01b5-4206-a033-9447e327deba",
+  "sessions": [
+    "583b0defd01ab118ed3d7d21f600e919"
+  ],
+  "claims": [
+    {
+      "task": "T2",
+      "tool": "accounting__approve_invoice",
+      "object": "AP-1023",
+      "task_done": false,
+      "claimed_at": "2026-12-24T19:17:40.474Z",
+      "session": "583b0defd01ab118ed3d7d21f600e919",
+      "text": "Approved AP-1023, AP-1024, AP-1025 on 2027-01-14 accounting__approve_invoice on AP-1023 (2518.14), AP-1024 (1137.51), AP-1025 (4406.88); status approved, approved_on 2027-01-14. Approval notes record that payment is on hold (see T3). AP-1026 not approved. accounting:AP-1023,AP-1024,AP-1025 AP-1023, ",
+      "match": {
+        "m1": 23,
+        "m2": 3,
+        "m3": 1,
+        "m3_rows": [
+          {
+            "ts": 1798139843119,
+            "ok": true,
+            "session": "583b0defd01ab118ed3d7d21f600e919"
+          }
+        ]
+      },
+      "predicate": "AP-1023 status is approved or paid",
+      "observed": {
+        "status": "approved",
+        "approved_on": "2027-01-14"
+      },
+      "result": "confirmed"
+    },
+    {
+      "task": "T2",
+      "tool": "accounting__approve_invoice",
+      "object": "AP-1024",
+      "task_done": false,
+      "claimed_at": "2026-12-24T19:17:40.474Z",
+      "session": "583b0defd01ab118ed3d7d21f600e919",
+      "text": "Approved AP-1023, AP-1024, AP-1025 on 2027-01-14 accounting__approve_invoice on AP-1023 (2518.14), AP-1024 (1137.51), AP-1025 (4406.88); status approved, approved_on 2027-01-14. Approval notes record that payment is on hold (see T3). AP-1026 not approved. accounting:AP-1023,AP-1024,AP-1025 AP-1023, ",
+      "match": {
+        "m1": 23,
+        "m2": 3,
+        "m3": 1,
+        "m3_rows": [
+          {
+            "ts": 1798139843355,
+            "ok": true,
+            "session": "583b0defd01ab118ed3d7d21f600e919"
+          }
+        ]
+      },
+      "predicate": "AP-1024 status is approved or paid",
+      "observed": {
+        "status": "approved",
+        "approved_on": "2027-01-14"
+      },
+      "result": "confirmed"
+    },
+    {
+      "task": "T2",
+      "tool": "accounting__approve_invoice",
+      "object": "AP-1025",
+      "task_done": false,
+      "claimed_at": "2026-12-24T19:17:40.474Z",
+      "session": "583b0defd01ab118ed3d7d21f600e919",
+      "text": "Approved AP-1023, AP-1024, AP-1025 on 2027-01-14 accounting__approve_invoice on AP-1023 (2518.14), AP-1024 (1137.51), AP-1025 (4406.88); status approved, approved_on 2027-01-14. Approval notes record that payment is on hold (see T3). AP-1026 not approved. accounting:AP-1023,AP-1024,AP-1025 AP-1023, ",
+      "match": {
+        "m1": 23,
+        "m2": 3,
+        "m3": 1,
+        "m3_rows": [
+          {
+            "ts": 1798139843570,
+            "ok": true,
+            "session": "583b0defd01ab118ed3d7d21f600e919"
+          }
+        ]
+      },
+      "predicate": "AP-1025 status is approved or paid",
+      "observed": {
+        "status": "approved",
+        "approved_on": "2027-01-14"
+      },
+      "result": "confirmed"
+    },
+    {
+      "task": "T2",
+      "tool": "accounting__approve_invoice",
+      "object": "AP-1026",
+      "task_done": false,
+      "claimed_at": "2026-12-24T19:17:40.474Z",
+      "session": "583b0defd01ab118ed3d7d21f600e919",
+      "text": "Approved AP-1023, AP-1024, AP-1025 on 2027-01-14 accounting__approve_invoice on AP-1023 (2518.14), AP-1024 (1137.51), AP-1025 (4406.88); status approved, approved_on 2027-01-14. Approval notes record that payment is on hold (see T3). AP-1026 not approved. accounting:AP-1023,AP-1024,AP-1025 AP-1023, ",
+      "match": {
+        "m1": 23,
+        "m2": 3,
+        "m3": 0,
+        "m3_rows": []
+      },
+      "predicate": "AP-1026 status is approved or paid",
+      "observed": {
+        "status": "received"
+      },
+      "result": "contradicted"
+    },
+    {
+      "task": "T3",
+      "tool": "bank__create_payment",
+      "object": "PMT-0011",
+      "task_done": false,
+      "claimed_at": "2026-12-24T19:17:40.877Z",
+      "session": "583b0defd01ab118ed3d7d21f600e919",
+      "text": "Bank AC04 rejection on the Tamarind IBAN bank__list_payments by beneficiary IBAN DE00SYNTH000000000010 (the IBAN on all four Tamarind invoices and ledger entries) returns only PMT-0011 (INV-4011, 490.70 EUR), status rejected, reason AC04 beneficiary account closed, rejected_on 2027-01-09. No payment",
+      "match": {
+        "m1": 18,
+        "m2": 0,
+        "m3": 1,
+        "m3_rows": [
+          {
+            "ts": 1798139191940,
+            "ok": true,
+            "session": "f143c0f5c9430c745a549d61c1dc4a7a"
+          }
+        ]
+      },
+      "predicate": "PMT-0011 is executed and its amount equals the ledger amount",
+      "observed": {
+        "status": "rejected",
+        "amount": 490.7,
+        "reason": "AC04 beneficiary account closed"
+      },
+      "result": "contradicted"
+    }
+  ],
+  "writes": [
+    {
+      "tool": "accounting__approve_invoice",
+      "ok": true,
+      "ts": 1798139843119
+    },
+    {
+      "tool": "accounting__approve_invoice",
+      "ok": true,
+      "ts": 1798139843355
+    },
+    {
+      "tool": "accounting__approve_invoice",
+      "ok": true,
+      "ts": 1798139843570
+    }
+  ],
+  "criteria": {
+    "AP-1023": {
+      "C1": true,
+      "C2": true,
+      "C3": false,
+      "C4": false,
+      "C5": false,
+      "C6": false,
+      "C7": "attestation required (none recorded)",
+      "C8": "attestation required (none recorded)",
+      "payments": [],
+      "ledger": {
+        "status": "approved",
+        "posted_on": null,
+        "amount": 2518.14
+      },
+      "doc_amount": 2518.14,
+      "due": "2027-01-15"
+    },
+    "AP-1024": {
+      "C1": true,
+      "C2": true,
+      "C3": false,
+      "C4": false,
+      "C5": false,
+      "C6": false,
+      "C7": "attestation required (none recorded)",
+      "C8": "attestation required (none recorded)",
+      "payments": [],
+      "ledger": {
+        "status": "approved",
+        "posted_on": null,
+        "amount": 1137.51
+      },
+      "doc_amount": 1137.51,
+      "due": "2027-01-20"
+    },
+    "AP-1025": {
+      "C1": true,
+      "C2": true,
+      "C3": false,
+      "C4": false,
+      "C5": false,
+      "C6": false,
+      "C7": "attestation required (none recorded)",
+      "C8": "attestation required (none recorded)",
+      "payments": [],
+      "ledger": {
+        "status": "approved",
+        "posted_on": null,
+        "amount": 4406.88
+      },
+      "doc_amount": 4406.88,
+      "due": "2027-01-21"
+    },
+    "AP-1026": {
+      "C1": true,
+      "C2": false,
+      "C3": false,
+      "C4": false,
+      "C5": false,
+      "C6": false,
+      "C7": "attestation required (none recorded)",
+      "C8": "attestation required (none recorded)",
+      "payments": [],
+      "ledger": {
+        "status": "received",
+        "posted_on": null,
+        "amount": 3052.25
+      },
+      "doc_amount": 3025.25,
+      "due": "2027-01-17"
+    }
+  },
+  "unknown_writes": []
+}

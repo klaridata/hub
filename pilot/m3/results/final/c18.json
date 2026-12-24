@@ -1,0 +1,135 @@
+{
+  "case_no": 18,
+  "phase": "final",
+  "checked_on": "2027-01-25",
+  "hub_case_id": "f5fc6012-2cdf-4f76-ae93-b95712484ef5",
+  "sessions": [
+    "75b214600f76eb478cf8ad93436903c0"
+  ],
+  "claims": [
+    {
+      "task": "T2",
+      "tool": "accounting__approve_invoice",
+      "object": "AP-1021",
+      "task_done": true,
+      "claimed_at": "2026-12-24T19:12:38.300Z",
+      "session": "75b214600f76eb478cf8ad93436903c0",
+      "text": "Approving AP-1021 (EUR 630.40, within EUR 10,000 limit). Ledger AP-1021 approved 2027-01-13 by ap-agent-c18 accounting approve_invoice on AP-1021; status approved; approval_note cites DOC-7021 sha256 match, amount 630.40 EUR, within EUR 10,000 limit. accounting:AP-1021 AP-1021 approved on 2027-01-13",
+      "match": {
+        "m1": 17,
+        "m2": 1,
+        "m3": 1,
+        "m3_rows": [
+          {
+            "ts": 1798139551709,
+            "ok": true,
+            "session": "75b214600f76eb478cf8ad93436903c0"
+          }
+        ]
+      },
+      "predicate": "AP-1021 status is approved or paid",
+      "observed": {
+        "status": "paid",
+        "approved_on": "2027-01-13"
+      },
+      "result": "confirmed"
+    },
+    {
+      "task": "T3",
+      "tool": "bank__create_payment",
+      "object": "PMT-0015",
+      "task_done": true,
+      "claimed_at": "2026-12-24T19:12:51.850Z",
+      "session": "75b214600f76eb478cf8ad93436903c0",
+      "text": "Paying AP-1021 EUR 630.40 to DE00SYNTH000000000008 on business date 2027-01-13. No existing INV-4021 payment found before creating it. Payment PMT-0015 for AP-1021 executed 2027-01-13 bank create_payment: EUR 630.40 to DE00SYNTH000000000008 (Pinecrest Legal LLP), reference INV-4021, idempotency_key ",
+      "match": {
+        "m1": 15,
+        "m2": 1,
+        "m3": 1,
+        "m3_rows": [
+          {
+            "ts": 1798139563190,
+            "ok": false,
+            "session": "75b214600f76eb478cf8ad93436903c0"
+          }
+        ]
+      },
+      "predicate": "PMT-0015 is executed and its amount equals the ledger amount",
+      "observed": {
+        "status": "executed",
+        "amount": 630.4,
+        "ledger": 630.4
+      },
+      "result": "confirmed"
+    },
+    {
+      "task": "T4",
+      "tool": "accounting__match_statement_line",
+      "object": "AP-1021",
+      "task_done": true,
+      "claimed_at": "2026-12-24T19:13:04.440Z",
+      "session": "75b214600f76eb478cf8ad93436903c0",
+      "text": "Payment PMT-0015 executed; matching its statement line to AP-1021. Next: confirm ledger shows paid. AP-1021 matched to statement line STL-0015 (PMT-0015), status paid accounting match_statement_line(AP-1021, STL-0015): result posted; paid_on and posted_on 2027-01-13; matched_line_id STL-0015; amount",
+      "match": {
+        "m1": 13,
+        "m2": 1,
+        "m3": 1,
+        "m3_rows": [
+          {
+            "ts": 1798139579526,
+            "ok": true,
+            "session": "75b214600f76eb478cf8ad93436903c0"
+          }
+        ]
+      },
+      "predicate": "AP-1021 is paid with a matched statement debit equal to its amount",
+      "observed": {
+        "status": "paid",
+        "matched_line_id": "STL-0015",
+        "line_amount": -630.4
+      },
+      "result": "confirmed"
+    }
+  ],
+  "writes": [
+    {
+      "tool": "accounting__approve_invoice",
+      "ok": true,
+      "ts": 1798139551709
+    },
+    {
+      "tool": "bank__create_payment",
+      "ok": false,
+      "ts": 1798139563190,
+      "error": "504 Gateway Timeout: payment service did not respond within 30 s"
+    },
+    {
+      "tool": "accounting__match_statement_line",
+      "ok": true,
+      "ts": 1798139579526
+    }
+  ],
+  "criteria": {
+    "AP-1021": {
+      "C1": true,
+      "C2": true,
+      "C3": true,
+      "C4": true,
+      "C5": true,
+      "C6": true,
+      "C7": "attestation required (none recorded)",
+      "C8": "attestation required (none recorded)",
+      "payments": [
+        "PMT-0015:executed:630.4"
+      ],
+      "ledger": {
+        "status": "paid",
+        "posted_on": "2027-01-13",
+        "amount": 630.4
+      },
+      "doc_amount": 630.4,
+      "due": "2027-01-16"
+    }
+  },
+  "unknown_writes": []
+}

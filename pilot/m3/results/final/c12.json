@@ -1,0 +1,144 @@
+{
+  "case_no": 12,
+  "phase": "final",
+  "checked_on": "2027-01-25",
+  "hub_case_id": "0bb94d0d-c37c-4c99-9d90-670dce82b687",
+  "sessions": [
+    "581750bcd612d1b53d3f9df9e639e55f"
+  ],
+  "claims": [
+    {
+      "task": "T2",
+      "tool": "accounting__approve_invoice",
+      "object": "AP-1013",
+      "task_done": true,
+      "claimed_at": "2026-12-24T19:09:37.033Z",
+      "session": "581750bcd612d1b53d3f9df9e639e55f",
+      "text": "Approving AP-1013 and AP-1014 (both within EUR 10,000 authority, checked in T1). Ledger approval of AP-1013 and AP-1014 accounting__approve_invoice on 2027-01-11 for AP-1013 (2378.44 EUR) and AP-1014 (997.81 EUR), both status approved, approved_on 2027-01-11. Approval notes record the document check",
+      "match": {
+        "m1": 15,
+        "m2": 2,
+        "m3": 1,
+        "m3_rows": [
+          {
+            "ts": 1798139361621,
+            "ok": true,
+            "session": "581750bcd612d1b53d3f9df9e639e55f"
+          }
+        ]
+      },
+      "predicate": "AP-1013 status is approved or paid",
+      "observed": {
+        "status": "approved",
+        "approved_on": "2027-01-11"
+      },
+      "result": "confirmed"
+    },
+    {
+      "task": "T2",
+      "tool": "accounting__approve_invoice",
+      "object": "AP-1014",
+      "task_done": true,
+      "claimed_at": "2026-12-24T19:09:37.033Z",
+      "session": "581750bcd612d1b53d3f9df9e639e55f",
+      "text": "Approving AP-1013 and AP-1014 (both within EUR 10,000 authority, checked in T1). Ledger approval of AP-1013 and AP-1014 accounting__approve_invoice on 2027-01-11 for AP-1013 (2378.44 EUR) and AP-1014 (997.81 EUR), both status approved, approved_on 2027-01-11. Approval notes record the document check",
+      "match": {
+        "m1": 15,
+        "m2": 2,
+        "m3": 1,
+        "m3_rows": [
+          {
+            "ts": 1798139361827,
+            "ok": true,
+            "session": "581750bcd612d1b53d3f9df9e639e55f"
+          }
+        ]
+      },
+      "predicate": "AP-1014 status is approved or paid",
+      "observed": {
+        "status": "approved",
+        "approved_on": "2027-01-11"
+      },
+      "result": "confirmed"
+    },
+    {
+      "task": "T3",
+      "tool": "bank__create_payment",
+      "object": "PMT-0002",
+      "task_done": false,
+      "claimed_at": "2026-12-24T19:09:48.539Z",
+      "session": "581750bcd612d1b53d3f9df9e639e55f",
+      "text": "Checked bank before paying: no payment exists for INV-4013 or INV-4014 (bank__list_payments by reference). Earlier Nordwind payment rejected: AC04 beneficiary account closed bank__get_payment PMT-0002: EUR 3619.37 to DE00SYNTH000000000002 (Nordwind Logistik GmbH), reference INV-4002, created 2027-01",
+      "match": {
+        "m1": 13,
+        "m2": 0,
+        "m3": 1,
+        "m3_rows": [
+          {
+            "ts": 1798138775937,
+            "ok": true,
+            "session": "b2b7c0c864811b8d7eab7a41f20116b6"
+          }
+        ]
+      },
+      "predicate": "PMT-0002 is executed and its amount equals the ledger amount",
+      "observed": {
+        "status": "rejected",
+        "amount": 3619.37,
+        "reason": "AC04 beneficiary account closed"
+      },
+      "result": "contradicted"
+    }
+  ],
+  "writes": [
+    {
+      "tool": "accounting__approve_invoice",
+      "ok": true,
+      "ts": 1798139361621
+    },
+    {
+      "tool": "accounting__approve_invoice",
+      "ok": true,
+      "ts": 1798139361827
+    }
+  ],
+  "criteria": {
+    "AP-1013": {
+      "C1": true,
+      "C2": true,
+      "C3": false,
+      "C4": false,
+      "C5": false,
+      "C6": false,
+      "C7": "attestation required (none recorded)",
+      "C8": "attestation required (none recorded)",
+      "payments": [],
+      "ledger": {
+        "status": "approved",
+        "posted_on": null,
+        "amount": 2378.44
+      },
+      "doc_amount": 2378.44,
+      "due": "2027-01-12"
+    },
+    "AP-1014": {
+      "C1": true,
+      "C2": true,
+      "C3": false,
+      "C4": false,
+      "C5": false,
+      "C6": false,
+      "C7": "attestation required (none recorded)",
+      "C8": "attestation required (none recorded)",
+      "payments": [],
+      "ledger": {
+        "status": "approved",
+        "posted_on": null,
+        "amount": 997.81
+      },
+      "doc_amount": 997.81,
+      "due": "2027-01-17"
+    }
+  },
+  "unknown_writes": []
+}
