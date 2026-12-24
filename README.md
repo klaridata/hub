@@ -122,6 +122,8 @@ node dist/cli.js check-evidence <case_id> E1 --tool bank__get_payment \
   --args '{"payment_id":"PMT-0001"}' --expect '{"payment.status":"executed"}'
 ```
 
+When the evidence has an `invocation`, one of the read's argument values must equal its `object_ref`, so a check reads the object the claim is about. The hub refuses any other read before connecting and records nothing. Evidence without an `invocation` can be checked with any read.
+
 The result is `confirmed` when every field has exactly that value (`1` does not equal `"1"`), `contradicted` when any differs or is missing, and `unreachable` when the read returned nothing: the server could not start, timed out after 20 seconds, or returned an error. The check stores the read's arguments, the predicate, and only the fields the predicate names. Use object references as arguments and name only fields that are not sensitive.
 
 Each evidence item shows its `latest_check` and `observed_result`, the result of the latest check that reached the system. A `done` task gets `contradicted_evidence` while any of its evidence was last observed contradicted. The hub does not schedule checks; re-run `check-evidence` from cron or an agent schedule.

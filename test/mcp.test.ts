@@ -197,12 +197,18 @@ describe("MCP server", () => {
 
     // The server offers a write tool, but the hub calls only tools in read_tools.
     await expect(
-      call(client, "check_evidence", { ...check, tool: "create_payment", arguments: { payment_id: "PMT-0002" } }),
+      call(client, "check_evidence", { ...check, tool: "create_payment" }),
     ).rejects.toThrow(/create_payment is not in read_tools/);
-    expect(Object.keys(JSON.parse(readFileSync(state, "utf8")).payments)).toEqual(["PMT-0001"]);
+    expect(JSON.parse(readFileSync(state, "utf8")).payments["PMT-0001"].status).toBe("returned");
+
+    // A read of another object than the evidence claims is refused before the hub connects.
+    await expect(
+      call(client, "check_evidence", { ...check, arguments: { payment_id: "PMT-0002" } }),
+    ).rejects.toThrow(/Evidence E1 claims object PMT-0001/);
 
     // A read the server answers with an error, and a server that cannot start, are unreachable.
-    expect(await call(client, "check_evidence", { ...check, arguments: { payment_id: "PMT-0404" } })).toMatchObject({
+    writeFileSync(state, JSON.stringify({ payments: {} }));
+    expect(await call(client, "check_evidence", check)).toMatchObject({
       evidence: { latest_check: { result: "unreachable", unreachable_reason: "tool_error", observed: {} } },
     });
     writeChecker(join(dir, "missing-command"));

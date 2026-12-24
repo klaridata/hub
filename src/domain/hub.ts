@@ -240,14 +240,22 @@ export class Hub {
   ): Promise<{ case: CaseState; evidence: Evidence }> {
     const read = checkReadSchema.parse(input.read);
     const predicate = predicateSchema.parse(input.predicate);
-    if (!this.getCase(caseId).evidence.some((e) => e.evidence_id === input.evidence_id)) {
+    const current = this.getCase(caseId);
+    if (!current.evidence.some((e) => e.evidence_id === input.evidence_id)) {
       throw new NotFoundError(`Evidence ${input.evidence_id} not found in case ${caseId}`);
     }
+    const base = { evidence_id: input.evidence_id, level: "state_verified", method: "read_back", read, predicate } as const;
+    // Refuse a check the reducer would reject, such as a read of another object, before reading anything.
+    check(current, [
+      {
+        type: "evidence.checked",
+        data: { ...base, result: "unreachable", observed: {}, unreachable_reason: "connection_failed", observed_at: new Date().toISOString() },
+      },
+    ]);
     if (!this.reader) throw new HubError("No read-only checker connection is configured; nothing was checked");
     const outcome = await this.reader.read(read.tool, read.arguments);
     const observed_at = new Date().toISOString();
     let data: EventData<"evidence.checked">;
-    const base = { evidence_id: input.evidence_id, level: "state_verified", method: "read_back", read, predicate } as const;
     if (outcome.ok) {
       const observed: Observation = {};
       for (const path of Object.keys(predicate)) observed[path] = pick(outcome.value, path);

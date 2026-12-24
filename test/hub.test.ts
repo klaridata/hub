@@ -230,6 +230,33 @@ describe("evidence checks", () => {
     expect(replay(hub.getHistory(case_id))).toEqual(hub.getCase(case_id));
   });
 
+  it("refuses a check that reads another object than the evidence claims", async () => {
+    const reader = fakeReader();
+    const { hub, case_id } = newCase(new Hub(new SqliteEventStore(":memory:"), reader));
+    hub.addTask(case_id, { title: "Pay invoice" });
+    const invocation = { tool: "bank__create_payment", object_ref: "PMT-1" };
+    hub.linkEvidence(case_id, { kind: "note", uri: "bank:PMT-1", title: "Payment", target_type: "task", target_id: "T1", invocation });
+    hub.linkEvidence(case_id, { kind: "note", uri: "bank:any", title: "No claim", target_type: "task", target_id: "T1" });
+    hub.setTaskStatus(case_id, { task_id: "T1", status: "done" });
+    const before = hub.getCase(case_id).version;
+
+    // PMT-2 executed, but the evidence claims PMT-1, so reading PMT-2 must not confirm it.
+    reader.next = payment("executed");
+    const other = { tool: "bank__get_payment", arguments: { payment_id: "PMT-2" } };
+    await expect(
+      hub.checkEvidence(case_id, { evidence_id: "E1", read: other, predicate: { "payment.status": "executed" } }),
+    ).rejects.toThrow(new HubError("Evidence E1 claims object PMT-1; the read must pass it as an argument value"));
+    expect(reader.calls).toEqual([]);
+    expect(hub.getCase(case_id).version).toBe(before);
+
+    // The claimed object can be checked, under any argument name; evidence without a claim reads anything.
+    reader.next = payment("returned");
+    const own = { tool: "bank__list_payments", arguments: { reference_contains: "PMT-1" } };
+    await hub.checkEvidence(case_id, { evidence_id: "E1", read: own, predicate: { "payment.status": "executed" } });
+    await hub.checkEvidence(case_id, { evidence_id: "E2", read: other, predicate: { "payment.status": "returned" } });
+    expect(hub.getCase(case_id).tasks[0]?.contradicted_evidence).toEqual(["E1"]);
+  });
+
   it("compares strictly and keeps only small scalar observations", async () => {
     const reader = fakeReader();
     const { hub, case_id } = newCase(new Hub(new SqliteEventStore(":memory:"), reader));

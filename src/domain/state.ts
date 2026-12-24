@@ -158,8 +158,14 @@ export function applyEvent(state: CaseState | undefined, event: CaseEvent): Case
     }
     case "evidence.checked": {
       const { evidence_id, ...check } = event.data;
-      if (!state.evidence.some((x) => x.evidence_id === evidence_id)) {
-        throw new InvariantError(`Evidence ${evidence_id} does not exist`);
+      const evidence = state.evidence.find((x) => x.evidence_id === evidence_id);
+      if (!evidence) throw new InvariantError(`Evidence ${evidence_id} does not exist`);
+      // A check of evidence that claims a call must read the object that call acted on.
+      const ref = evidence.invocation?.object_ref;
+      if (ref !== undefined && !Object.values(check.read.arguments).some((v) => v === ref)) {
+        throw new InvariantError(
+          `Evidence ${evidence_id} claims object ${ref}; the read must pass it as an argument value`,
+        );
       }
       const observedKeys = Object.keys(check.observed).sort();
       if (check.result === "unreachable") {

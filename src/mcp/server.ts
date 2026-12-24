@@ -200,7 +200,8 @@ export function createMcpServer(hub: Hub, version: string): McpServer {
     "Read an object back from its system of record through the read-only connection configured on this " +
       "machine, and record the check on an evidence item. The result is confirmed when every field in expect " +
       "has exactly that value, contradicted when any differs or is missing, and unreachable when the read " +
-      "returned nothing. Only the fields named in expect are stored. Returns the evidence with its latest check, and its task.",
+      "returned nothing. When the evidence has an invocation, one argument value must equal its object_ref. " +
+      "Only the fields named in expect are stored. Returns the evidence with its latest check, and its task.",
     {
       case_id: caseId,
       evidence_id: z.string().describe("Evidence ID, such as E1."),
@@ -208,7 +209,10 @@ export function createMcpServer(hub: Hub, version: string): McpServer {
       arguments: z
         .record(z.string(), z.union([z.string(), z.number(), z.boolean()]))
         .default({})
-        .describe("Object-reference arguments for the read, such as {\"payment_id\": \"PMT-0001\"}. Stored with the check."),
+        .describe(
+          "Object-reference arguments for the read, such as {\"payment_id\": \"PMT-0001\"}. Must include the evidence's " +
+            "invocation.object_ref as a value when it has one. Stored with the check.",
+        ),
       expect: z
         .record(z.string(), z.union([z.string(), z.number(), z.boolean()]))
         .describe("Field paths into the read's result and the values they must have, such as {\"payment.status\": \"executed\"}."),
