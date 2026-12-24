@@ -41,17 +41,26 @@ describe("MCP server", () => {
       "record_decision",
       "set_task_status",
     ]);
+    // Gateways gate calls on these hints; writes only append, so none is destructive.
+    const hints = Object.fromEntries(tools.map((t) => [t.name, t.annotations]));
+    expect(hints.get_case_context).toMatchObject({ readOnlyHint: true, destructiveHint: false });
+    expect(hints.create_case).toMatchObject({ readOnlyHint: false, destructiveHint: false });
+    expect(tools.every((t) => t.annotations?.destructiveHint === false)).toBe(true);
   });
 
   it("runs a case through every tool", async () => {
     const client = await inMemoryClient();
     const { case: created } = await call(client, "create_case", { title: "Launch", objective: "Go live" });
     const case_id = created.case_id;
-    expect(await call(client, "add_task", { case_id, title: "Deploy", actor: "agent" })).toMatchObject({
-      task_id: "T1",
-    });
-    await call(client, "set_task_status", { case_id, task_id: "T1", status: "done", expected_version: 2 });
-    const { decision_id } = await call(client, "record_decision", {
+    // Writes return the changed item and the new version, not the whole case.
+    const added = await call(client, "add_task", { case_id, title: "Deploy", actor: "agent" });
+    expect(added).toEqual({ case_id, version: 2, task: expect.objectContaining({ task_id: "T1", status: "todo" }) });
+    expect(
+      await call(client, "set_task_status", { case_id, task_id: "T1", status: "done", note: "live", expected_version: 2 }),
+    ).toMatchObject({ version: 3, task: { task_id: "T1", status: "done", status_note: "live" } });
+    const {
+      decision: { decision_id },
+    } = await call(client, "record_decision", {
       case_id,
       title: "Deploy on Fridays",
       rationale: "Low traffic",

@@ -16,7 +16,7 @@ Evidence links are references a client asserted. The hub does not fetch URLs, re
 
 ## Data is stored in plain text
 
-The SQLite file is not encrypted. It inherits the permissions of the directory it lives in, by default `~/.klaridata/`. Back it up and delete it like any other local file. Deleting a case or event is not supported; remove sensitive data by deleting the database.
+The SQLite file is not encrypted. It is protected only by file permissions: the hub creates its directory, by default `~/.klaridata/`, readable by your user only, but leaves the mode of a directory that already exists unchanged. Back it up and delete it like any other local file. Deleting a case or event is not supported; remove sensitive data by deleting the database.
 
 ## What crosses the model boundary
 

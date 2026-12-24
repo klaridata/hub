@@ -3,6 +3,7 @@ import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
 import { EVIDENCE_KINDS, TASK_STATUSES } from "../domain/events.js";
 import { HubError, type Hub } from "../domain/hub.js";
+import { findDecision, findTask } from "../domain/state.js";
 
 const caseId = z.string().describe("Case ID from list_cases or create_case.");
 const write = {
@@ -33,19 +34,32 @@ export function createMcpServer(hub: Hub, version: string): McpServer {
   );
 
   // Handler arguments are typed by `S`. The SDK cannot infer its callback type
-  // from a generic shape, hence the cast at registration.
+  // from a generic shape, hence the cast at registration. Writes only append
+  // events, so no tool is destructive; gateways use these hints to gate calls.
   const tool = <S extends z.ZodRawShape>(
     name: string,
     description: string,
     inputSchema: S,
     handler: (args: z.infer<z.ZodObject<S>>) => unknown,
+    readOnly = false,
   ) =>
-    server.registerTool(name, { description, inputSchema }, (async (args: z.infer<z.ZodObject<S>>) =>
-      run(() => handler(args))) as never);
+    server.registerTool(
+      name,
+      {
+        description,
+        inputSchema,
+        annotations: { readOnlyHint: readOnly, destructiveHint: false, idempotentHint: readOnly, openWorldHint: false },
+      },
+      (async (args: z.infer<z.ZodObject<S>>) => run(() => handler(args))) as never,
+    );
 
-  tool("list_cases", "List all cases with their objective, version, and task counts by status.", {}, () => ({
-    cases: hub.listCases(),
-  }));
+  tool(
+    "list_cases",
+    "List all cases with their objective, version, and task counts by status.",
+    {},
+    () => ({ cases: hub.listCases() }),
+    true,
+  );
 
   tool(
     "create_case",
@@ -71,6 +85,7 @@ export function createMcpServer(hub: Hub, version: string): McpServer {
     ({ case_id, as_of_version, as_of_time }) => ({
       case: hub.getCase(case_id, { version: as_of_version, time: as_of_time }),
     }),
+    true,
   );
 
   tool(
@@ -84,24 +99,27 @@ export function createMcpServer(hub: Hub, version: string): McpServer {
     ({ case_id, from_version, to_version }) => ({
       events: hub.getHistory(case_id, { from: from_version, to: to_version }),
     }),
+    true,
   );
 
   tool(
     "add_task",
-    "Add a task to a case. New tasks start as todo.",
+    "Add a task to a case. New tasks start as todo. Returns the task and the new case version.",
     {
       case_id: caseId,
       title: z.string(),
       description: z.string().optional(),
       ...write,
     },
-    ({ case_id, actor, expected_version, ...input }) =>
-      hub.addTask(case_id, input, { actor, expected_version }),
+    ({ case_id, actor, expected_version, ...input }) => {
+      const { case: s, task_id } = hub.addTask(case_id, input, { actor, expected_version });
+      return { case_id, version: s.version, task: findTask(s, task_id) };
+    },
   );
 
   tool(
     "set_task_status",
-    `Change a task's status. Statuses: ${TASK_STATUSES.join(", ")}.`,
+    `Change a task's status. Statuses: ${TASK_STATUSES.join(", ")}. Returns the task and the new case version.`,
     {
       case_id: caseId,
       task_id: z.string().describe("Task ID, such as T1."),
@@ -109,15 +127,16 @@ export function createMcpServer(hub: Hub, version: string): McpServer {
       note: z.string().optional().describe("Why the status changed."),
       ...write,
     },
-    ({ case_id, actor, expected_version, ...input }) => ({
-      case: hub.setTaskStatus(case_id, input, { actor, expected_version }),
-    }),
+    ({ case_id, actor, expected_version, ...input }) => {
+      const s = hub.setTaskStatus(case_id, input, { actor, expected_version });
+      return { case_id, version: s.version, task: findTask(s, input.task_id) };
+    },
   );
 
   tool(
     "record_decision",
     "Record a decision with its rationale. To change a decision, record a new one that supersedes it; " +
-      "decisions are never edited.",
+      "decisions are never edited. Returns the decision, any decision it superseded, and the new case version.",
     {
       case_id: caseId,
       title: z.string(),
@@ -126,14 +145,22 @@ export function createMcpServer(hub: Hub, version: string): McpServer {
       supersedes: z.string().optional().describe("ID of an active decision this one replaces, such as D1."),
       ...write,
     },
-    ({ case_id, actor, expected_version, ...input }) =>
-      hub.recordDecision(case_id, input, { actor, expected_version }),
+    ({ case_id, actor, expected_version, ...input }) => {
+      const { case: s, decision_id } = hub.recordDecision(case_id, input, { actor, expected_version });
+      return {
+        case_id,
+        version: s.version,
+        decision: findDecision(s, decision_id),
+        ...(input.supersedes !== undefined && { superseded: findDecision(s, input.supersedes) }),
+      };
+    },
   );
 
   tool(
     "link_evidence",
     "Link a reference to supporting material, such as a commit, document, or URL, to a case, task, or decision. " +
-      "The hub stores the reference only, not the content, and marks it as reported: it does not check it.",
+      "The hub stores the reference only, not the content, and marks it as reported: it does not check it. " +
+      "Returns the evidence and the new case version.",
     {
       case_id: caseId,
       kind: z.enum(EVIDENCE_KINDS),
@@ -144,8 +171,10 @@ export function createMcpServer(hub: Hub, version: string): McpServer {
       target_id: z.string().optional().describe("Task or decision ID. Omit when target_type is case."),
       ...write,
     },
-    ({ case_id, actor, expected_version, ...input }) =>
-      hub.linkEvidence(case_id, input, { actor, expected_version }),
+    ({ case_id, actor, expected_version, ...input }) => {
+      const { case: s, evidence_id } = hub.linkEvidence(case_id, input, { actor, expected_version });
+      return { case_id, version: s.version, evidence: s.evidence.find((e) => e.evidence_id === evidence_id) };
+    },
   );
 
   return server;
@@ -155,7 +184,7 @@ export function createMcpServer(hub: Hub, version: string): McpServer {
 function run(fn: () => unknown): CallToolResult {
   try {
     const result = fn() as Record<string, unknown>;
-    return { content: [{ type: "text", text: JSON.stringify(result, null, 2) }], structuredContent: result };
+    return { content: [{ type: "text", text: JSON.stringify(result) }], structuredContent: result };
   } catch (err) {
     if (err instanceof HubError || err instanceof z.ZodError) {
       const message = err instanceof z.ZodError ? z.prettifyError(err) : err.message;

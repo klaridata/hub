@@ -1,4 +1,4 @@
-import { mkdtempSync } from "node:fs";
+import { mkdtempSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -44,6 +44,13 @@ describe("state reconstruction", () => {
       "task.status_changed",
       "task.status_changed",
     ]);
+
+    // A task shows the note of its latest status change, and only that one.
+    const notes = (v?: number) => hub.getCase(case_id, { version: v }).tasks.map((t) => t.status_note);
+    expect(notes(4)).toEqual([undefined, undefined]);
+    expect(notes(5)).toEqual(["merged", undefined]);
+    hub.setTaskStatus(case_id, { task_id: "T1", status: "todo" });
+    expect(notes()).toEqual([undefined, undefined]);
   });
 
   it("reconstructs by time and reports cases that did not exist yet", () => {
@@ -133,6 +140,12 @@ describe("sqlite store", () => {
     expect(() => db.exec("UPDATE events SET type = 'x'")).toThrow(/append-only/);
     expect(() => db.exec("DELETE FROM events")).toThrow(/append-only/);
   });
+
+  it("creates its database directory readable by the user only", () => {
+    const dir = join(mkdtempSync(join(tmpdir(), "klaridata-")), "nested");
+    new SqliteEventStore(join(dir, "hub.sqlite")).close();
+    expect(statSync(dir).mode & 0o777).toBe(0o700);
+  });
 });
 
 describe("roadmap seed", () => {
@@ -143,5 +156,7 @@ describe("roadmap seed", () => {
     const state = hub.getCase(first.case_id);
     expect(state.tasks[0]?.status).toBe("in_progress");
     expect(state.decisions.every((d) => state.evidence.some((e) => e.target.id === d.decision_id))).toBe(true);
+    // Links are pinned to a commit, so the documents they point to cannot change.
+    expect(state.evidence.map((e) => e.uri).filter((u) => !/\/blob\/[0-9a-f]{40}\//.test(u))).toEqual([]);
   });
 });

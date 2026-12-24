@@ -1,7 +1,9 @@
 import type { Hub } from "../domain/hub.js";
 
 export const ROADMAP_TITLE = "Klaridata Hub development roadmap";
-const REPO = "https://github.com/klaridata/hub/blob/main";
+// Evidence links to the documents at a fixed commit so they cannot drift (ADR 0005).
+// Move it forward when the seed starts describing newer versions of these documents.
+const REPO = "https://github.com/klaridata/hub/blob/f55e666b9dec5ccb44c4dff45cf6fdae3e6a680c";
 const ACTOR = "seed-roadmap";
 
 const MILESTONES: { title: string; description: string; status?: "in_progress" }[] = [

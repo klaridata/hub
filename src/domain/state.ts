@@ -5,6 +5,8 @@ export interface Task {
   title: string;
   description?: string;
   status: TaskStatus;
+  /** Note given with the latest status change, such as why the task is blocked. */
+  status_note?: string;
   created_at: string;
   updated_at: string;
 }
@@ -80,16 +82,18 @@ export function applyEvent(state: CaseState | undefined, event: CaseEvent): Case
       return next;
     }
     case "task.status_changed": {
-      const { task_id, from, to } = event.data;
+      const { task_id, from, to, note } = event.data;
       const task = findTask(state, task_id);
       if (!task) throw new InvariantError(`Task ${task_id} does not exist`);
       if (task.status !== from) {
         throw new InvariantError(`Task ${task_id} is ${task.status}, not ${from}`);
       }
       if (from === to) throw new InvariantError(`Task ${task_id} is already ${to}`);
-      next.tasks = state.tasks.map((t) =>
-        t.task_id === task_id ? { ...t, status: to, updated_at: at } : t,
-      );
+      next.tasks = state.tasks.map((t) => {
+        if (t.task_id !== task_id) return t;
+        const { status_note: _previous, ...rest } = t;
+        return { ...rest, status: to, ...(note !== undefined && { status_note: note }), updated_at: at };
+      });
       return next;
     }
     case "decision.recorded": {
