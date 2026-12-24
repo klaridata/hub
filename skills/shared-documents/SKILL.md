@@ -59,6 +59,15 @@ After the commit is on the default branch, link it with `link_evidence` on the c
 
 Then check it with `check_evidence`, tool `get_commit`, arguments `owner`, `repo`, `sha`, expecting `{ "sha": "<sha>" }`. A squash merge creates a new commit, so take the SHA from the default branch, not from the pull request. Until it merges, link the pull request as `url` evidence.
 
+This check shows only that the commit exists. A commit that was never merged passes it too. To show that it reached the default branch, also link the CI run that the merge started there:
+
+- `kind`: `url`, with the run's address as `uri`
+- `invocation`: `{ "tool": "git push", "object_ref": "<owner>/<repo>/<run ID>" }`
+
+Check it with tool `actions_get`, arguments `owner`, `repo`, `method` as `get_workflow_run` and `resource_id` as the run ID, expecting `{ "head_sha": "<sha>", "head_branch": "<default branch>", "event": "push" }`. Without such a run, say in the summary that the commit being on the default branch is reported, not checked.
+
+Neither check shows that the file is in the commit. Open the pinned URL yourself, and report that as read by you, not verified.
+
 If the Hub does not yet link the original (the Amp artifact or thread), link it too, so the history stays traceable. Never paste the document's text into the Hub.
 
 ## 5. Share and receive
