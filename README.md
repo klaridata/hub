@@ -184,6 +184,8 @@ Each evidence item shows its `latest_check` and `observed_result`, the result of
 
 [`skills/shared-documents`](skills/shared-documents/SKILL.md) tells an agent where a document it wrote should live so other agents can read it from Git, how to publish a non-sensitive assessment in `docs/assessments/`, and how to link the published revision to a Hub case.
 
+[`skills/delegated-work`](skills/delegated-work/SKILL.md) tells agents and people who share a case how to find ready work, claim a task without taking it from someone else, record what it depends on and what done means, ask a person when blocked, and hand off with links to the work.
+
 ## Develop
 
 ```sh
