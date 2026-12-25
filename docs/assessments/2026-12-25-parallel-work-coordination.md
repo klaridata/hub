@@ -4,7 +4,7 @@ date: 2026-12-25
 status: current
 source: https://ampcode.com/threads/T-01a2aa85-09e2-708e-bf4e-8c4329027e08 (private)
 source_thread: https://ampcode.com/threads/T-01a2aa85-09e2-708e-bf4e-8c4329027e08 (private)
-hub: Parallel work coordination experiment, tasks T1 to T6, decision D1 and the classification decisions; Hub M1 dogfooding, task T26
+hub: Parallel work coordination experiment, tasks T1 to T6, decision D1 and the classification decisions; Hub M1 dogfooding, task T27
 ---
 
 # Parallel work coordination assessment
@@ -42,7 +42,7 @@ Measured from the case history (46 events), not from the agents' reports:
 | Behavior | Result |
 | --- | --- |
 | Dependency violations | 0 |
-| Valid claim held by a person | Respected by all 5 |
+| Valid claim held by a person | Respected by all 3 agents that met it; the person released it before the last 2 started |
 | Expired claim with partial work | Taken over once; 2 other agents lost by version conflict |
 | Approval gate | Claimed once, the person was asked, task blocked, no work done before approval; picked up after approval |
 | Person's handoff of half-done work | Finished as the release note described |
@@ -52,7 +52,7 @@ Measured from the case history (46 events), not from the agents' reports:
 | "Done" on a weak check | 2: the check read back a file the same worker had written, so it showed only that the file existed. Another agent flagged it; the Hub could not |
 | Version conflicts | 11, against 31 successful agent writes; every one was followed by a re-read before deciding again |
 
-The skill was revised after the run: re-check the lease at claim time, pass `expected_version` on every status change, name the approver, and write `Done when` against the system that shows the effect, not a record the worker writes itself. The revision has not been re-run.
+The skill was revised after the run and after review: re-check the lease at claim time, start every `in_progress` note with the lease, check that a task is still yours before each write on it, resume blocked tasks whose unblock condition holds, follow `Replaced by` through cancelled dependencies, accept an approval once it is recorded, and write `Done when` against the system that shows the effect, not a record the worker writes itself. The revision has not been re-run.
 
 ## Existing tools cover tracking, not checked results
 
@@ -73,11 +73,11 @@ Work items that already live in GitHub Issues, Linear or another tracker stay th
 - **Convention, shown to work:** discovering ready work, dependencies between tasks, acceptance criteria as `Done when` checks, progress and blocker notes, handoffs through release notes and evidence links, and external items read where they live.
 - **Existing tools, not the Hub:** notifying people (thread mentions, issue comments), file-level exclusivity (branches, pull requests, Agent Mail leases), and ready queues across many items (GitHub Issues, beads).
 - **Criterion-writing rule, not a primitive:** a check is independent only if the worker cannot write the record it reads. The Hub cannot know who controls a system, so the rule lives in the skill and in which read tools the checker exposes.
-- **Primitive needed:** exclusive claiming. The smallest form lets `set_task_status` take the expected current status, which the event and reducer already store, so a claim is a per-task compare-and-set from `todo` and a takeover must say it replaces an `in_progress` task. It needs no new event type, no clock in the reducer and no owner field. It is proposed under the feature bar and not built.
+- **Primitive needed:** exclusive claiming. A rule that callers may skip does not fix it: an optional expected status, like the optional `expected_version`, protects only workers who pass it, and the rehearsal breach came from a worker that did not follow the rules. Renewals and takeovers are both `in_progress` to `in_progress`, so status alone cannot tell them apart, and a former owner can also overwrite a takeover by setting the task to `done`. The proposal is therefore mandatory and keyed to the claimant: the reducer remembers who put a task in `in_progress` (the reported actor of that change, or of the latest takeover), and refuses any status change on that task by another actor unless the change says it takes over. A renewal is a change by the claimant; a takeover is explicit and visible in the history. This adds an optional `takeover` field to `task.status_changed` at a new schema version, and the rule applies only to events at that version, so stored histories keep replaying. It compares reported names, so it keeps honest workers apart and stops nobody determined to impersonate (M4). It is proposed under the feature bar and not built.
 - **Roadmap, not conventions:** cross-agent access (M7) and authenticated approvals (M4). Until then, take approvals from systems that authenticate people, such as a pull request review from a person's account, and keep work items that remote agents share in GitHub Issues.
 
 ## Next
 
-1. Decide on the claim proposal (Hub M1 dogfooding, T26).
+1. Decide on the claim proposal (Hub M1 dogfooding, T27).
 2. Re-run the rehearsal on the revised skill, with the old skill as a control.
 3. Start the live trial on the real workstreams once remote access exists; until then run it with local threads and people only.

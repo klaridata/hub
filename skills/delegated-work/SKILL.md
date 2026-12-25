@@ -28,15 +28,18 @@ Write "Done when" as a check, as described in the verified-outcomes skill, such 
 
 These lines are what workers check. The case-wide "Done means" decision from the verified-outcomes skill belongs to the case owner and to whoever takes the "Outcome verified" task.
 
-To change a task's scope, set it to `cancelled` with the note `Replaced by T9`, and add T9 with the full description. To split work, add the parts as new tasks with `Discovered from: T4` in the description, and give the original task `Depends on` lines by replacing it the same way.
+To change a task's scope, add the new task with the full description, then set the old one to `cancelled` with the note `Replaced by T9`. To split a task, add the parts with `Discovered from: T4` in their descriptions, then cancel T4 with `Replaced by T9, T10`. Tasks that depend on T4 then wait for its replacements, as described in [Finding ready work](#finding-ready-work).
 
 ## Finding ready work
 
 Call `list_cases`, then `get_case_context` on the case you were pointed to. A task is ready for you when all hold:
 
-1. Its status is `todo`, or `in_progress` with a lease in its note that has expired (see [Claiming](#claiming)). An `in_progress` task whose lease has not expired belongs to someone else, even if you could finish it faster.
-2. Every task in "Depends on" is `done` and has no `contradicted_evidence`, and every external item there shows the state the task needs, read in its own tool.
-3. You have everything in "Needs". Approval from a person is never something an agent has.
+1. Its status is one of these:
+   - `todo`
+   - `blocked`, and you have read that its "Unblocks when" condition now holds
+   - `in_progress` with an expired lease (see [Leases](#leases)). An `in_progress` task whose lease has not expired belongs to someone else, even if you could finish it faster.
+2. Every task in "Depends on" is `done` and has no `contradicted_evidence`. A dependency that is `cancelled` with `Replaced by T9, T10` counts as done when every replacement is, following each `Replaced by` in turn. Every external item there shows the state the task needs, read in its own tool.
+3. You have everything in "Needs". A person's approval counts once it is recorded as a decision with their name and the date, or can be read in a system that authenticates people, such as a pull request review from their account. An agent cannot give it.
 4. It has a "Done when" line.
 
 Take the first ready task in the order they were added, unless the case owner said otherwise. If nothing is ready, say which tasks are waiting and on what, and stop. Do not start a task that is not ready to save time.
@@ -51,14 +54,20 @@ Claim before doing any work, one task at a time:
 
 1. Call `get_case_context` and note the case `version`.
 2. Check again that the task is ready. If it is now `in_progress` under someone else's unexpired lease, pick another task.
-3. Call `set_task_status` with `status: "in_progress"`, `expected_version` set to that version, and the note `Claimed by <actor> until <ISO time at most 4 hours ahead>. Next: <first step>.`
+3. Call `set_task_status` with `status: "in_progress"`, `expected_version` set to that version, and a note that starts with the lease, such as `Claimed by <actor> until <ISO time at most 4 hours ahead>. Next: <first step>.`
 4. If it fails with a conflict, go back to step 1. Another write landed first; it may have been a claim of this task or a change to another one. Give up after five conflicts and say so.
 
 Pass `expected_version` on every `set_task_status` call, and re-read the case on a conflict before you retry. The Hub accepts a second `in_progress` on a task that is already `in_progress`, so the earlier owner is overwritten without an error unless the claim was based on a read that showed the task free. Only steps 1 and 2 protect another worker's claim; nothing in the Hub does.
 
-To renew, call `set_task_status` with the same status, `expected_version`, and a note with the new time and the next step. Renew before the lease ends.
+To take over a task whose lease has expired, claim it the same way with the note `Claimed by <actor> until <time>. Took over from <previous actor>, lease expired <time>. Next: <step>.` Before doing anything, read the evidence the previous owner linked and check the systems involved, because its work may have gone through.
 
-To take over a task whose lease has expired, claim it the same way with the note `Took over from <actor>, lease expired <time>. Next: <step>.` Before doing anything, read the evidence the previous owner linked and check the systems involved, because its work may have gone through.
+## Leases
+
+Each note replaces the previous one, so every note you write on an `in_progress` task starts with `Claimed by <actor> until <time>.`, including progress notes, renewals and the note that a result is only reported. Renew before the lease ends, by writing the same status with a later time and the next step.
+
+An `in_progress` task whose note has no lease, such as one written by another skill, has a lease that ends 4 hours after its `updated_at`. Before you take it over, read `get_history` to see who changed it last.
+
+Before every write on a task you claimed, whether a renewal, a block, a release or `done`, re-read the case and check that the task's note still starts with `Claimed by <your actor>`. If it names someone else, the task is theirs now: stop, link what you did to it as evidence, and say so. `expected_version` does not protect you here, because a former owner who re-reads gets a current version too.
 
 ## Working in parallel
 
@@ -86,7 +95,7 @@ Link everything a successor needs before you release: the branch or pull request
 
 ## Done
 
-Set a task to `done` only when its "Done when" holds, checked as described in the verified-outcomes skill. A criterion a person must confirm stays open until they have. If you can only report it, keep the task `in_progress`, note that it is reported, and name who can check it.
+Set a task to `done` only when its "Done when" holds, checked as described in the verified-outcomes skill. A criterion a person must confirm stays open until they have. If you can only report it, keep the task `in_progress` with a note that keeps your lease, says the result is reported, and names who can check it.
 
 When you finish, look for tasks whose "Depends on" this one completed, and leave them for whoever claims next. Do not claim the next task in the same write.
 
