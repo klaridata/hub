@@ -12,6 +12,6 @@ Klaridata manages its own roadmap as a case. Run `node dist/cli.js seed-roadmap`
 | M6: Credential broker integration | Gateways and existing secret stores hold credentials, which never enter the hub or cross the model boundary. |
 | M7: Remote MCP transport | Streamable HTTP with authentication for shared team use. |
 
-M4 and M7 together are the step from one person's agents to people and agents sharing cases: a shared hub needs both a remote transport and identities it can trust.
+M4 and M7 together are the step from one person's agents to people and agents sharing cases: a shared hub needs both a remote transport and identities it can trust. The lab's [task server](https://github.com/klaridata/lab/tree/main/beads) provides both outside the hub, with agentgateway and Rauthy in front of beads and an unmodified hub; the hub itself still has neither.
 
-Explicitly out of scope until a milestone needs them: a frontend, generic browser automation, a workflow engine, and gating or running actions.
+Explicitly out of scope until a milestone needs them: a general frontend, generic browser automation, a workflow engine, and running actions. Gating actions awaits the maintainer's decision: suggested, approving beads gates with a passkey is in scope in the lab and frozen at what exists; the alternative keeps all gating out. See the [vision](vision.md).
